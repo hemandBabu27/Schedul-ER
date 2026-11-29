@@ -1,4 +1,9 @@
-import SplitFlapText from './SplitFlapText.js';
+import SplitFlapText from '../SplitFlapText.js';
+
+const stylesheet = document.createElement('link');
+stylesheet.rel = 'stylesheet';
+stylesheet.href = '/SplitFlapText.css';
+document.head.append(stylesheet);
 
 const target = document.getElementById('siteBrandName');
 if (target) {
