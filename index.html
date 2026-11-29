@@ -1286,6 +1286,17 @@ function fetchNotices(){
           q.then(function(x){if(x.error)throw x.error;return fetchNotices()}).catch(function(x){toast('Like failed: '+(x.message||'check Supabase migration/policies'))}).then(function(){likeBtn.disabled=false});
         });
         actions.append(likeBtn);
+        if(ownLike){
+          var clearLike=h('button',{class:'btn',type:'button',text:'Clear like','aria-label':'Remove your like'});
+          clearLike.addEventListener('click',function(){
+            clearLike.disabled=true;
+            sb.from('notice_likes').delete().eq('notice_id',n.id).eq('user_email',session.user.email)
+              .then(function(x){if(x.error)throw x.error;return fetchNotices()})
+              .catch(function(x){toast('Could not clear like: '+(x.message||'check Supabase permissions'))})
+              .then(function(){clearLike.disabled=false});
+          });
+          actions.append(clearLike);
+        }
         var pollOptions=Array.isArray(n.poll_options)?n.poll_options:[];
         if(pollOptions.length>=2){
           var pType=pollType(n.poll_question);
@@ -1303,6 +1314,17 @@ function fetchNotices(){
             });
             line.append(voteBtn);pollBox.append(line);
           });
+          if(mine){
+            var clearVote=h('button',{type:'button',class:'btn poll-clear',text:'Clear vote','aria-label':'Clear your poll vote'});
+            clearVote.addEventListener('click',function(){
+              clearVote.disabled=true;
+              sb.from('notice_poll_votes').delete().eq('notice_id',n.id).eq('user_email',session.user.email)
+                .then(function(x){if(x.error)throw x.error;return fetchNotices()})
+                .catch(function(x){toast('Could not clear vote: '+(x.message||'check Supabase permissions'))})
+                .then(function(){clearVote.disabled=false});
+            });
+            pollBox.append(clearVote);
+          }
           item.append(pollBox);
         }
         if(canWrite||isNoticeAuthor){
