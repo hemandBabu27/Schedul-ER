@@ -221,6 +221,17 @@ h1 span{font-weight:400;color:var(--ink-2)}
 #days.month-enter-left{transform:translateX(28px);opacity:0}
 #days.month-enter-right{transform:translateX(-28px);opacity:0}
 
+
+.category-legend{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:12px 0 4px}
+.category-filter,.report-category{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:5px 10px;background:#fff;font:600 12px/1.2 var(--font);color:var(--ink);cursor:pointer}
+.category-filter:before,.report-category:before{content:'';width:8px;height:8px;border-radius:50%;background:var(--category-color)}
+.category-filter.active,.report-category.active{box-shadow:0 0 0 2px var(--category-color);border-color:var(--category-color)}
+.category-filter.all:before{background:linear-gradient(90deg,#ff3b30 0 25%,#ff9500 25% 50%,#007aff 50% 75%,#af52de 75%)}
+.category-assignment{--category-color:#ff3b30}.category-exam{--category-color:#ff9500}.category-presentation{--category-color:#007aff}.category-custom{--category-color:#af52de}
+.event-tag{display:inline-flex;align-items:center;width:max-content;max-width:100%;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;white-space:nowrap;background:color-mix(in srgb,var(--category-color) 12%,white);color:var(--category-color)}
+.report-category{display:flex;width:100%;justify-content:flex-start;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 4px;background:transparent;font-size:13px}
+.report-category:hover{background:color-mix(in srgb,var(--category-color) 7%,white)}
+.report-category:before{flex:none}
 </style>
 </head>
 <body>
@@ -264,7 +275,7 @@ h1 span{font-weight:400;color:var(--ink-2)}
     <section aria-label="Month view">
       <div class="dow" aria-hidden="true"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div>
       <div class="days" id="days"></div>
-      <p class="legend">Shaded events are inside their 2-week reminder window. Outlined dots are further away.</p>
+      <div class="category-legend" id="categoryLegend" aria-label="Filter calendar by event category"></div><p class="legend">Shaded events are inside their 2-week reminder window. Outlined dots are further away.</p>
       <div hidden aria-hidden="true"><button id="notifyEnable" type="button"></button><span id="notifyStatus"></span><button id="pushEnable" type="button"></button><span id="pushStatus"></span></div>
     </section>
 
@@ -445,6 +456,7 @@ function fmtTime(t){var hr=+t.slice(0,2),mi=t.slice(3,5);return (hr%12||12)+':'+
 
 var db=null, canWrite=false, canPostNotice=false, loaded=false, loadTimer=null, activeCalendar='', activeClass=null;
 var events=[];
+var activeCategoryFilter='';
 var view=new Date(); view=new Date(view.getFullYear(),view.getMonth(),1);
 var selected=todayKey();
 var lastToday=todayKey();
@@ -452,7 +464,10 @@ var editingId=null, lastFocus=null, delArmed=false, delTimer=null, toastTimer=nu
 
 function status(date){var d=daysBetween(todayKey(),date);return d<0?'past':(d<=REMIND_DAYS?'on':'far')}
 function categoryName(e){return String(e.category||'Custom')}
-function categoryClass(e){return categoryName(e).toLowerCase()==='custom'?'tag-custom':''}
+function categoryKey(e){var n=categoryName(e).toLowerCase();return n==='assignment'?'assignment':n==='exam'?'exam':n==='presentation'?'presentation':'custom'}
+function categoryClass(e){return 'category-'+categoryKey(e)}
+function categoryColor(name){var n=String(name||'Custom').toLowerCase();return n==='assignment'?'#ff3b30':n==='exam'?'#ff9500':n==='presentation'?'#007aff':'#af52de'}
+function matchesCategory(e){return !activeCategoryFilter||categoryName(e)===activeCategoryFilter}
 function cmp(a,b){return a.date<b.date?-1:a.date>b.date?1:(a.time||'')<(b.time||'')?-1:(a.time||'')>(b.time||'')?1:a.title.localeCompare(b.title)}
 function eventsByDate(){var m={};events.forEach(function(e){(m[e.date]=m[e.date]||[]).push(e)});return m}
 function showNote(t){var n=$('note');if(t){n.textContent=t;n.hidden=false}else{n.hidden=true}}
@@ -471,6 +486,7 @@ function renderGrid(){
   var t=$('monthTitle');t.textContent=fmtMonth.format(view)+' ';t.append(h('span',{text:String(y)}));
   var lead=new Date(y,m,1).getDay(), dim=new Date(y,m+1,0).getDate();
   var rows=Math.ceil((lead+dim)/7), by=eventsByDate(), tk=todayKey();
+  Object.keys(by).forEach(function(k){by[k]=by[k].filter(matchesCategory)});
   var frag=document.createDocumentFragment();
   for(var i=0;i<rows*7;i++){
     (function(){
@@ -490,7 +506,7 @@ function renderGrid(){
         list.slice(0,2).forEach(function(e){chips.append(chip(e))});
         if(list.length>2)chips.append(h('div',{class:'more',text:'+'+(list.length-2)+' more'}));
         var dots=h('div',{class:'dots'});
-        list.slice(0,4).forEach(function(e){dots.append(h('i',{class:status(e.date),style:'background:'+normalizeColor(e.color)}))});
+        list.slice(0,4).forEach(function(e){dots.append(h('i',{class:status(e.date),style:'background:'+categoryColor(categoryName(e))}))});
         cell.append(chips,dots);
       }
       frag.append(cell);
@@ -514,7 +530,7 @@ function eventRow(e,withWhen){
 
 function renderSide(){
   var tk=todayKey();
-  var rem=events.filter(function(e){var d=daysBetween(tk,e.date);return d>=0&&d<=REMIND_DAYS});
+  var rem=events.filter(function(e){var d=daysBetween(tk,e.date);return d>=0&&d<=REMIND_DAYS&&matchesCategory(e)});
   var rl=$('remList');rl.replaceChildren();
   if(rem.length){rem.forEach(function(e){rl.append(eventRow(e,true))})}
   else rl.append(h('li',{class:'empty',text:loaded?'Nothing in the next 2 weeks.':'Reminders will appear here.'}));
@@ -522,7 +538,7 @@ function renderSide(){
 
   $('selTitle').textContent=fmtLong.format(parseKey(selected));
   var sl=$('selList');sl.replaceChildren();
-  var day=events.filter(function(e){return e.date===selected});
+  var day=events.filter(function(e){return e.date===selected&&matchesCategory(e)});
   if(day.length)day.forEach(function(e){sl.append(eventRow(e,false))});
   else sl.append(h('li',{class:'empty',text:'Nothing planned.'}));
   $('addSel').hidden=!canWrite;
@@ -530,10 +546,26 @@ function renderSide(){
   renderMonthlyReport();
 }
 
+function renderCategoryLegend(monthEvents){
+  var root=$('categoryLegend');if(!root)return;
+  root.replaceChildren();
+  var counts={};
+  monthEvents.forEach(function(e){var n=categoryName(e);counts[n]=(counts[n]||0)+1});
+  var names=['Assignment','Exam','Presentation'];
+  Object.keys(counts).forEach(function(n){if(names.indexOf(n)<0)names.push(n)});
+  var total=monthEvents.length;
+  root.append(h('button',{type:'button',class:'category-filter all '+(!activeCategoryFilter?'active':''),text:'All '+total,'aria-pressed':!activeCategoryFilter?'true':'false',onclick:function(){activeCategoryFilter='';render()}}));
+  names.forEach(function(n){
+    var count=counts[n]||0;
+    root.append(h('button',{type:'button',class:'category-filter '+categoryClass({category:n})+' '+(activeCategoryFilter===n?'active':''),text:n+' '+count,'aria-pressed':activeCategoryFilter===n?'true':'false',onclick:function(){activeCategoryFilter=activeCategoryFilter===n?'':n;render()}}));
+  });
+}
+
 function renderMonthlyReport(){
   var y=view.getFullYear(),m=view.getMonth();
   var monthEvents=events.filter(function(e){var d=parseKey(e.date);return d.getFullYear()===y&&d.getMonth()===m}).sort(cmp);
   var body=$('monthlyReportBody');
+  renderCategoryLegend(monthEvents);
   $('monthlyReportMonth').textContent=new Intl.DateTimeFormat('en-IN',{month:'long',year:'numeric'}).format(view);
   body.replaceChildren();
   var lines=['Monthly Events Report — '+new Intl.DateTimeFormat('en-IN',{month:'long',year:'numeric'}).format(view),'Total events: '+monthEvents.length];
@@ -550,8 +582,14 @@ function renderMonthlyReport(){
     body.append(h('div',{class:'report-stat'},h('strong',{text:String(monthEvents.length)}),' total '+(monthEvents.length===1?'event':'events')));
     Object.keys(categories).sort(function(a,b){return categories[b]-categories[a]||a.localeCompare(b)}).forEach(function(c){
       var line=c+': '+categories[c];
-      body.append(h('div',{class:'report-stat',text:line}));lines.push(line);
+      var row=h('button',{type:'button',class:'report-category '+categoryClass({category:c})+' '+(activeCategoryFilter===c?'active':''),text:line,'aria-pressed':activeCategoryFilter===c?'true':'false',onclick:function(){activeCategoryFilter=activeCategoryFilter===c?'':c;render()}});
+      body.append(row);lines.push(line);
     });
+    if(activeCategoryFilter){
+      var filteredCount=monthEvents.filter(function(e){return categoryName(e)===activeCategoryFilter}).length;
+      body.append(h('p',{class:'report-note',text:'Calendar filter: '+activeCategoryFilter+' ('+filteredCount+' of '+monthEvents.length+')'}));
+      lines.push('Calendar filter: '+activeCategoryFilter+' ('+filteredCount+' of '+monthEvents.length+')');
+    }
     var busiest=Object.keys(dates).sort(function(a,b){return dates[b]-dates[a]||a.localeCompare(b)})[0];
     var busiestText='Busiest day: '+fmtFull.format(parseKey(busiest))+' ('+dates[busiest]+' '+(dates[busiest]===1?'event':'events')+')';
     body.append(h('p',{class:'report-note',text:busiestText}));lines.push(busiestText);
