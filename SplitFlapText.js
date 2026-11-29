@@ -1,5 +1,3 @@
-import './SplitFlapText.css';
-
 const CHARSET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
