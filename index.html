@@ -835,8 +835,39 @@ $('passToggle').addEventListener('click',function(){var show=$('aPass').type==='
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){['bulkOverlay','overlay','authOverlay'].forEach(function(id){if(!$(id).hidden)$(id).hidden=true})}});
 $('bulkOverlay').addEventListener('click',function(e){if(e.target===$('bulkOverlay'))$('bulkOverlay').hidden=true});
 $('bulkDeleteConfirm').addEventListener('click',function(){var ids=Object.keys(bulkSelected).filter(function(id){return bulkSelected[id]});if(!ids.length||!canWrite)return;if(!confirm('Delete '+ids.length+' selected event(s)? This cannot be undone.'))return;var deleted=events.filter(function(e){return ids.indexOf(e.id)>=0});var btn=$('bulkDeleteConfirm');btn.disabled=true;btn.textContent='Deleting…';$('bulkErr').textContent='';sb.from(TABLE).delete().in('id',ids).eq('class_id',activeClass).select('id').then(unwrap).then(function(res){if(!res.data||!res.data.length)throw {code:'invalid_argument'};return fetchAll()}).then(function(){$('bulkOverlay').hidden=true;toast('Deleted '+deleted.length+' event(s)',deleted)}).catch(function(ex){$('bulkErr').textContent=errMsg(ex)}).then(function(){btn.textContent='Delete selected';updateBulkCount()})});
+/* ---------- subtle interface sounds ---------- */
+var uiAudio=null,lastScrollSound=0;
+function playUiSound(kind){
+  try{
+    var AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(!AudioCtx)return;
+    if(!uiAudio)uiAudio=new AudioCtx();
+    if(uiAudio.state==='suspended')uiAudio.resume();
+    var now=uiAudio.currentTime;
+    var presets={
+      slide:[{f:520,d:.075,g:.13},{f:760,d:.09,g:.10}],
+      scroll:[{f:980,d:.035,g:.075}],
+      back:[{f:620,d:.11,g:.14},{f:390,d:.13,g:.10}]
+    };
+    (presets[kind]||presets.scroll).forEach(function(p,i){
+      var osc=uiAudio.createOscillator(),gain=uiAudio.createGain();
+      osc.type='sine';osc.frequency.setValueAtTime(p.f,now+i*.045);
+      gain.gain.setValueAtTime(0,now+i*.045);
+      gain.gain.linearRampToValueAtTime(p.g*.18,now+i*.045+.008);
+      gain.gain.exponentialRampToValueAtTime(.0001,now+i*.045+p.d);
+      osc.connect(gain);gain.connect(uiAudio.destination);
+      osc.start(now+i*.045);osc.stop(now+i*.045+p.d+.01);
+    });
+  }catch(ignore){}
+}
+function playScrollSound(){
+  var now=Date.now();
+  if(now-lastScrollSound<260)return;
+  lastScrollSound=now;playUiSound('scroll');
+}
 /* ---------- controls ---------- */
 function changeMonthAnimated(direction){
+  playUiSound('slide');
   var days=$('days');
   var exitClass=direction<0?'month-exit-right':'month-exit-left';
   var enterClass=direction<0?'month-enter-left':'month-enter-right';
@@ -1056,6 +1087,7 @@ function openNoticePage(){
   $('noticeBackBtn').focus();
 }
 function closeNoticePage(){
+  playUiSound('back');
   $('noticePage').hidden=true;
   $('wrap').hidden=false;
   document.body.classList.remove('notice-page-open');
@@ -1063,6 +1095,8 @@ function closeNoticePage(){
 }
 $('noticeJumpBtn').addEventListener('click',openNoticePage);
 $('noticeBackBtn').addEventListener('click',closeNoticePage);
+$('noticePage').addEventListener('scroll',playScrollSound,{passive:true});
+$('noticeList').addEventListener('scroll',playScrollSound,{passive:true});
 window.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&!$('noticePage').hidden)closeNoticePage()});
 $('monthlyReportToggle').addEventListener('click',function(){
   var panel=$('monthlyReportPanel'),open=panel.hidden;
