@@ -208,7 +208,19 @@ h1 span{font-weight:400;color:var(--ink-2)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff;border-radius:999px;padding:10px 18px;font-size:15px;z-index:30;max-width:calc(100% - 32px);text-align:center}
 @media(prefers-reduced-motion:no-preference){.btn,.cell,.row{transition:background-color .12s}}
 [hidden]{display:none!important}
-.splash-screen{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,rgba(255,255,255,.48) 0%,rgba(245,249,255,.30) 38%,rgba(231,239,250,.22) 100%),linear-gradient(135deg,rgba(255,255,255,.72),rgba(235,243,252,.58) 48%,rgba(255,255,255,.76));backdrop-filter:blur(34px) saturate(1.35);-webkit-backdrop-filter:blur(34px) saturate(1.35);opacity:1;visibility:visible;transition:opacity .45s ease,visibility .45s ease}.splash-screen.is-hidden{opacity:0;visibility:hidden;pointer-events:none}.splash-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}.splash-logo{display:block;width:175px;max-width:min(55vw,220px);height:auto;object-fit:contain}.splash-tagline{font-family:var(--font);font-size:15px;font-weight:600;letter-spacing:.035em;line-height:1.3;text-align:center;color:#596273}@media(prefers-reduced-motion:reduce){.splash-screen{transition:none}}
+.splash-screen{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,rgba(255,255,255,.48) 0%,rgba(245,249,255,.30) 38%,rgba(231,239,250,.22) 100%),linear-gradient(135deg,rgba(255,255,255,.72),rgba(235,243,252,.58) 48%,rgba(255,255,255,.76));backdrop-filter:blur(34px) saturate(1.35);-webkit-backdrop-filter:blur(34px) saturate(1.35);opacity:1;visibility:visible;transition:opacity .45s ease,visibility .45s ease}.splash-screen.is-hidden{opacity:0;visibility:hidden;pointer-events:none}.splash-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}.splash-logo{display:block;width:260px;max-width:min(72vw,320px);height:auto;object-fit:contain}.splash-tagline{font-family:var(--font);font-size:15px;font-weight:600;letter-spacing:.035em;line-height:1.3;text-align:center;color:#596273}@media(prefers-reduced-motion:reduce){.splash-screen{transition:none}}
+
+/* Fixed account action in the upper-right corner */
+#outBtn{position:fixed;top:10px;right:58px;z-index:102;min-width:84px;height:30px;padding:6px 10px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(15,23,42,.08)}
+#outBtn[hidden]{display:none!important}
+@media(max-width:640px){#outBtn{right:58px;top:10px;min-width:76px;height:30px;padding:5px 8px;font-size:12px}}
+/* Smooth month-to-month calendar movement */
+#days{will-change:transform,opacity;transition:transform .24s cubic-bezier(.2,.75,.25,1),opacity .24s ease;touch-action:pan-y}
+#days.month-exit-left{transform:translateX(-28px);opacity:0}
+#days.month-exit-right{transform:translateX(28px);opacity:0}
+#days.month-enter-left{transform:translateX(28px);opacity:0}
+#days.month-enter-right{transform:translateX(-28px);opacity:0}
+
 </style>
 </head>
 <body>
@@ -754,8 +766,38 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){['bulkOverl
 $('bulkOverlay').addEventListener('click',function(e){if(e.target===$('bulkOverlay'))$('bulkOverlay').hidden=true});
 $('bulkDeleteConfirm').addEventListener('click',function(){var ids=Object.keys(bulkSelected).filter(function(id){return bulkSelected[id]});if(!ids.length||!canWrite)return;if(!confirm('Delete '+ids.length+' selected event(s)? This cannot be undone.'))return;var deleted=events.filter(function(e){return ids.indexOf(e.id)>=0});var btn=$('bulkDeleteConfirm');btn.disabled=true;btn.textContent='Deleting…';$('bulkErr').textContent='';sb.from(TABLE).delete().in('id',ids).eq('class_id',activeClass).select('id').then(unwrap).then(function(res){if(!res.data||!res.data.length)throw {code:'invalid_argument'};return fetchAll()}).then(function(){$('bulkOverlay').hidden=true;toast('Deleted '+deleted.length+' event(s)',deleted)}).catch(function(ex){$('bulkErr').textContent=errMsg(ex)}).then(function(){btn.textContent='Delete selected';updateBulkCount()})});
 /* ---------- controls ---------- */
-$('prev').addEventListener('click',function(){view=new Date(view.getFullYear(),view.getMonth()-1,1);renderGrid()});
-$('next').addEventListener('click',function(){view=new Date(view.getFullYear(),view.getMonth()+1,1);renderGrid()});
+function changeMonthAnimated(direction){
+  var days=$('days');
+  var exitClass=direction<0?'month-exit-right':'month-exit-left';
+  var enterClass=direction<0?'month-enter-left':'month-enter-right';
+  days.classList.remove('month-enter-left','month-enter-right','month-exit-left','month-exit-right');
+  days.classList.add(exitClass);
+  window.setTimeout(function(){
+    view=new Date(view.getFullYear(),view.getMonth()+direction,1);
+    renderGrid();
+    days.classList.remove(exitClass);
+    days.classList.add(enterClass);
+    requestAnimationFrame(function(){requestAnimationFrame(function(){days.classList.remove(enterClass)})});
+  },130);
+}
+$('prev').addEventListener('click',function(){changeMonthAnimated(-1)});
+$('next').addEventListener('click',function(){changeMonthAnimated(1)});
+/* Scroll vertically over the calendar or swipe horizontally to move between months. */
+$('days').addEventListener('wheel',function(ev){
+  if(Math.abs(ev.deltaY)<24)return;
+  ev.preventDefault();
+  changeMonthAnimated(ev.deltaY>0?1:-1);
+},{passive:false});
+(function(){
+  var startX=0,startY=0;
+  $('days').addEventListener('touchstart',function(ev){if(ev.touches.length===1){startX=ev.touches[0].clientX;startY=ev.touches[0].clientY}},{passive:true});
+  $('days').addEventListener('touchend',function(ev){
+    if(!startX&&!startY)return;
+    var dx=ev.changedTouches[0].clientX-startX,dy=ev.changedTouches[0].clientY-startY;
+    if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25)changeMonthAnimated(dx<0?1:-1);
+    startX=0;startY=0;
+  },{passive:true});
+})();
 $('todayBtn').addEventListener('click',function(){select(todayKey(),false)});
 $('addBtn').addEventListener('click',function(){if(canWrite)openForm(null,selected);else openAuth()});
 $('addSel').addEventListener('click',function(){if(canWrite)openForm(null,selected);else openAuth()});
@@ -1375,7 +1417,7 @@ if(!window.supabase){
   if(!splash)return;
   var started=Date.now();
   function finish(){
-    var wait=Math.max(0,2000-(Date.now()-started));
+    var wait=Math.max(0,5000-(Date.now()-started));
     window.setTimeout(function(){splash.classList.add('is-hidden');window.setTimeout(function(){splash.remove();},500);},wait);
   }
   if(document.readyState==='complete')finish();
