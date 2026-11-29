@@ -313,10 +313,32 @@ h1 span{font-weight:400;color:var(--ink-2)}
       <label class="notice-poll-toggle"><input id="noticePollOn" type="checkbox"> Add a poll</label>
       <div id="noticePollFields" hidden>
         <input id="pollQuestion" type="text" maxlength="160" placeholder="Poll question">
-        <input class="poll-option-input" type="text" maxlength="100" placeholder="Option 1">
-        <input class="poll-option-input" type="text" maxlength="100" placeholder="Option 2">
-        <input class="poll-option-input" type="text" maxlength="100" placeholder="Option 3 (optional)">
-        <input class="poll-option-input" type="text" maxlength="100" placeholder="Option 4 (optional)">
+        <label for="pollType">Poll format</label>
+        <select id="pollType" aria-label="Poll format">
+          <option value="choice">Multiple choice</option>
+          <option value="stars">Star rating</option>
+          <option value="scale">Linear scale</option>
+          <option value="emoji">Emoji rating</option>
+        </select>
+        <div id="pollChoiceFields">
+          <input class="poll-option-input" type="text" maxlength="100" placeholder="Option 1">
+          <input class="poll-option-input" type="text" maxlength="100" placeholder="Option 2">
+          <input class="poll-option-input" type="text" maxlength="100" placeholder="Option 3 (optional)">
+          <input class="poll-option-input" type="text" maxlength="100" placeholder="Option 4 (optional)">
+        </div>
+        <div id="pollStarFields" hidden>
+          <label for="pollStarCount">Number of stars</label>
+          <select id="pollStarCount"><option value="3">3 stars</option><option value="4">4 stars</option><option value="5" selected>5 stars</option><option value="10">10 stars</option></select>
+        </div>
+        <div id="pollScaleFields" hidden>
+          <label for="pollScaleMin">Scale range</label>
+          <div class="two"><input id="pollScaleMin" type="number" value="1" min="0" max="10" aria-label="Scale minimum"><input id="pollScaleMax" type="number" value="5" min="1" max="10" aria-label="Scale maximum"></div>
+          <div class="two"><input id="pollScaleMinLabel" type="text" maxlength="40" placeholder="Low label (optional)"><input id="pollScaleMaxLabel" type="text" maxlength="40" placeholder="High label (optional)"></div>
+        </div>
+        <div id="pollEmojiFields" hidden>
+          <label for="pollEmojiSet">Emoji set</label>
+          <select id="pollEmojiSet"><option value="mood">😞  🙁  😐  🙂  😍</option><option value="agreement">👎  🙁  😐  🙂  👍</option><option value="fire">💩  😕  😐  🔥  🚀</option></select>
+        </div>
       </div>
       <div><button class="btn primary" id="noticePost" type="submit">Post notice</button></div>
       <div class="err" id="noticeErr" role="alert"></div>
@@ -551,7 +573,8 @@ function renderCategoryLegend(monthEvents){
   var counts={};
   monthEvents.forEach(function(e){var n=categoryName(e);counts[n]=(counts[n]||0)+1});
   var names=['Assignment','Exam','Presentation'];
-  Object.keys(counts).forEach(function(n){if(names.indexOf(n)<0)names.push(n)});
+  events.map(function(e){return categoryName(e)}).forEach(function(n){if(names.indexOf(n)<0)names.push(n)});
+  names.sort(function(a,b){var ai=['Assignment','Exam','Presentation'].indexOf(a),bi=['Assignment','Exam','Presentation'].indexOf(b);if(ai>=0||bi>=0)return (ai<0?99:ai)-(bi<0?99:bi);return a.localeCompare(b)});
   var total=monthEvents.length;
   root.append(h('button',{type:'button',class:'category-filter all '+(!activeCategoryFilter?'active':''),text:'All '+total,'aria-pressed':!activeCategoryFilter?'true':'false',onclick:function(){activeCategoryFilter='';render()}}));
   names.forEach(function(n){
@@ -661,7 +684,17 @@ $('fColor').addEventListener('input',function(){
 function setErr(t){fErr.textContent=t||''}
 function disarm(){delArmed=false;clearTimeout(delTimer);delBtn.textContent='Delete'}
 
+function refreshCategoryOptions(){
+  var select=$('fCategory'), current=select.value;
+  Array.from(select.options).forEach(function(o){if(['Assignment','Exam','Presentation','Custom'].indexOf(o.value)<0)o.remove()});
+  var names=[];
+  events.forEach(function(e){var n=categoryName(e);if(['Assignment','Exam','Presentation','Custom'].indexOf(n)<0&&names.indexOf(n)<0)names.push(n)});
+  names.sort(function(a,b){return a.localeCompare(b)});
+  names.forEach(function(n){select.add(new Option(n,n))});
+  if(current&&Array.from(select.options).some(function(o){return o.value===current}))select.value=current;
+}
 function openForm(id,dateKey){
+  refreshCategoryOptions();
   var ev=id?events.find(function(e){return e.id===id}):null;
   if(id&&!ev)return;
   var ro=!canWrite;
@@ -1188,7 +1221,8 @@ function fetchNotices(){
         actions.append(likeBtn);
         var pollOptions=Array.isArray(n.poll_options)?n.poll_options:[];
         if(pollOptions.length>=2){
-          var pollBox=h('div',{class:'notice-poll'});pollBox.append(h('strong',{text:n.poll_question||'Poll'}));
+          var pType=pollType(n.poll_question);
+          var pollBox=h('div',{class:'notice-poll poll-'+pType});pollBox.append(h('strong',{text:pollQuestionText(n.poll_question)||'Poll'}));
           var mine=votes.find(function(v){return String(v.notice_id)===String(n.id)&&String(v.user_email||'').toLowerCase()===email});
           pollOptions.forEach(function(opt,index){
             var count=votes.filter(function(v){return String(v.notice_id)===String(n.id)&&Number(v.option_index)===index}).length;
@@ -1210,7 +1244,7 @@ function fetchNotices(){
             if(item.querySelector('.notice-inline-edit'))return;
             var isPoll=Array.isArray(n.poll_options)&&n.poll_options.length>=2;
             var form=h('form',{class:'notice-inline-edit'});
-            var questionInput=h('input',{type:'text',maxlength:'180',placeholder:isPoll?'Poll question':'Notice title',value:String(isPoll?(n.poll_question||n.title||''):(n.title||''))});
+            var questionInput=h('input',{type:'text',maxlength:'180',placeholder:isPoll?'Poll question':'Notice title',value:String(isPoll?pollQuestionText(n.poll_question||n.title||''):(n.title||''))});
             var bodyInput=h('textarea',{rows:'3',maxlength:'5000',placeholder:'Notice message'});
             bodyInput.value=String(n.body||'');
             form.append(h('label',{text:isPoll?'Poll question':'Notice title'}),questionInput);
@@ -1238,7 +1272,7 @@ function fetchNotices(){
               if(isPoll){
                 var opts=optionInputs.map(function(x){return x.value.trim()}).filter(Boolean);
                 if(opts.length<2||opts.length>4){err.textContent='Enter 2 to 4 poll options.';return;}
-                next={title:question,body:null,poll_question:question,poll_options:opts};
+                next={title:question,body:null,poll_question:encodePollQuestion(question,pollType(n.poll_question)),poll_options:opts};
               }else{
                 var body=bodyInput.value.trim();
                 if(!body){err.textContent='Notice message is required.';bodyInput.focus();return;}
@@ -1284,6 +1318,30 @@ function fetchNotices(){
     });
   });
 }
+function pollType(raw){var m=String(raw||'').match(/^\\[\\[se:(choice|stars|scale|emoji)\\]\\]/);return m?m[1]:'choice'}
+function pollQuestionText(raw){return String(raw||'').replace(/^\\[\\[se:(?:choice|stars|scale|emoji)\\]\\]/,'')}
+function encodePollQuestion(question,type){return '[[se:'+(type||'choice')+']]'+question}
+function syncPollTypeFields(){
+  var type=$('pollType').value;
+  $('pollChoiceFields').hidden=type!=='choice';
+  $('pollStarFields').hidden=type!=='stars';
+  $('pollScaleFields').hidden=type!=='scale';
+  $('pollEmojiFields').hidden=type!=='emoji';
+}
+function buildPollOptions(){
+  var type=$('pollType').value;
+  if(type==='choice')return [].slice.call(document.querySelectorAll('.poll-option-input')).map(function(x){return x.value.trim()}).filter(Boolean);
+  if(type==='stars'){var n=Number($('pollStarCount').value)||5;return Array.from({length:n},function(_,i){return (i+1)+' '+(i===0?'⭐':'⭐')})}
+  if(type==='scale'){
+    var min=Number($('pollScaleMin').value),max=Number($('pollScaleMax').value);
+    if(!Number.isInteger(min)||!Number.isInteger(max)||min<0||max>10||max<=min)throw new Error('Choose a valid scale range (0–10).');
+    var opts=Array.from({length:max-min+1},function(_,i){return String(min+i)});
+    var low=$('pollScaleMinLabel').value.trim(),high=$('pollScaleMaxLabel').value.trim();
+    if(low)opts[0]+=' · '+low;if(high)opts[opts.length-1]+=' · '+high;return opts;
+  }
+  var sets={mood:['😞','🙁','😐','🙂','😍'],agreement:['👎','🙁','😐','🙂','👍'],fire:['💩','😕','😐','🔥','🚀']};
+  return sets[$('pollEmojiSet').value]||sets.mood;
+}
 function syncNoticePollMode(){
   var pollOn=$('noticePollOn').checked;
   $('noticeTextFields').hidden=pollOn;
@@ -1292,28 +1350,32 @@ function syncNoticePollMode(){
   $('noticeTitle').required=!pollOn;
   $('noticeBody').required=!pollOn;
 }
+$('pollType').addEventListener('change',syncPollTypeFields);
 $('noticePollOn').addEventListener('change',syncNoticePollMode);
-syncNoticePollMode();
+syncNoticePollMode();syncPollTypeFields();
 $('noticeForm').addEventListener('submit',function(e){
   e.preventDefault();
   if(!canPostNotice||!session||!activeClass)return;
   var title=$('noticeTitle').value.trim(), body=$('noticeBody').value.trim(), pollOn=$('noticePollOn').checked;
-  var options=[].slice.call(document.querySelectorAll('.poll-option-input')).map(function(x){return x.value.trim()}).filter(Boolean);
-  var question=$('pollQuestion').value.trim();
+  var question=$('pollQuestion').value.trim(), options=[];
   if(!pollOn&&(!title||!body)){$('noticeErr').textContent='Enter a title and notice.';return;}
-  if(pollOn&&(!question||options.length<2)){$('noticeErr').textContent='A poll needs a question and at least two options.';return;}
+  if(pollOn){
+    if(!question){$('noticeErr').textContent='Enter a poll question.';return;}
+    try{options=buildPollOptions()}catch(err){$('noticeErr').textContent=err.message;return;}
+    if(options.length<2){$('noticeErr').textContent='A poll needs at least two options.';return;}
+  }
   var btn=$('noticePost');btn.disabled=true;$('noticeErr').textContent='';
   // The existing notices table requires title/body; store the poll question in title
   // for database compatibility, but suppress that generic notice line when rendering polls.
   var payload={class_id:activeClass,title:pollOn?question:title,body:pollOn?null:body,author_email:session.user.email,author_name:(session.user.user_metadata&&session.user.user_metadata.full_name)||session.user.email};
-  if(pollOn){payload.poll_question=question;payload.poll_options=options;}
+  if(pollOn){payload.poll_question=encodePollQuestion(question,$('pollType').value);payload.poll_options=options;}
   sb.from('notices').insert(payload).then(function(res){
     if(res.error){
       console.error('Schedul-ER notice insert failed:',res.error);
       $('noticeErr').textContent='Post failed: '+(res.error.message||'Supabase rejected the request')+(res.error.code?' ('+res.error.code+')':'');
       throw res.error;
     }
-    $('noticeTitle').value='';$('noticeBody').value='';$('noticePollOn').checked=false;syncNoticePollMode();$('pollQuestion').value='';document.querySelectorAll('.poll-option-input').forEach(function(x){x.value=''});return fetchNotices();
+    $('noticeTitle').value='';$('noticeBody').value='';$('noticePollOn').checked=false;syncNoticePollMode();$('pollQuestion').value='';$('pollType').value='choice';syncPollTypeFields();$('pollScaleMin').value='1';$('pollScaleMax').value='5';$('pollScaleMinLabel').value='';$('pollScaleMaxLabel').value='';document.querySelectorAll('.poll-option-input').forEach(function(x){x.value=''});return fetchNotices();
   }).catch(function(err){
     if(!$('noticeErr').textContent)$('noticeErr').textContent='Post failed: '+(err&&err.message?err.message:'Check your connection and Supabase permissions.');
   }).then(function(){btn.disabled=false;});
