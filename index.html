@@ -307,7 +307,8 @@ h1 span{font-weight:400;color:var(--ink-2)}
     <p class="sub" id="noticeInfo">Sign in with your TKMCE class account to view and post notices.</p>
     <form class="notice-form" id="noticeForm" hidden>
       <div id="noticeTextFields">
-        <input id="noticeTitle" type="text" maxlength="120" placeholder="Notice title" aria-label="Notice title">
+        <label class="notice-poll-toggle"><input id="noticeTitleOn" type="checkbox"> Add a title (optional)</label>
+        <input id="noticeTitle" type="text" maxlength="120" placeholder="Notice title" aria-label="Notice title" hidden>
         <textarea id="noticeBody" maxlength="2000" placeholder="Write a notice for your class…" aria-label="Notice message"></textarea>
       </div>
       <label class="notice-poll-toggle"><input id="noticePollOn" type="checkbox"> Add a poll</label>
@@ -1405,19 +1406,22 @@ function syncNoticePollMode(){
   var pollOn=$('noticePollOn').checked;
   $('noticeTextFields').hidden=pollOn;
   $('noticePollFields').hidden=!pollOn;
+  $('noticeTitle').hidden=!$('noticeTitleOn').checked||pollOn;
   $('pollQuestion').required=pollOn;
-  $('noticeTitle').required=!pollOn;
+  $('noticeTitle').required=!pollOn&&$('noticeTitleOn').checked;
   $('noticeBody').required=!pollOn;
 }
 $('pollType').addEventListener('change',syncPollTypeFields);
 $('noticePollOn').addEventListener('change',syncNoticePollMode);
+$('noticeTitleOn').addEventListener('change',syncNoticePollMode);
 syncNoticePollMode();syncPollTypeFields();
 $('noticeForm').addEventListener('submit',function(e){
   e.preventDefault();
   if(!canPostNotice||!session||!activeClass)return;
   var title=$('noticeTitle').value.trim(), body=$('noticeBody').value.trim(), pollOn=$('noticePollOn').checked;
   var question=$('pollQuestion').value.trim(), options=[];
-  if(!pollOn&&(!title||!body)){$('noticeErr').textContent='Enter a title and notice.';return;}
+  if(!pollOn&&!body){$('noticeErr').textContent='Enter the notice content.';return;}
+  if(!pollOn&&$('noticeTitleOn').checked&&!title){$('noticeErr').textContent='Enter the optional title or untick Add a title.';return;}
   if(pollOn){
     if(!question){$('noticeErr').textContent='Enter a poll question.';return;}
     try{options=buildPollOptions()}catch(err){$('noticeErr').textContent=err.message;return;}
@@ -1426,7 +1430,7 @@ $('noticeForm').addEventListener('submit',function(e){
   var btn=$('noticePost');btn.disabled=true;$('noticeErr').textContent='';
   // The existing notices table requires title/body; store the poll question in title
   // for database compatibility, but suppress that generic notice line when rendering polls.
-  var payload={class_id:activeClass,title:pollOn?question:title,body:pollOn?null:body,author_email:session.user.email,author_name:(session.user.user_metadata&&session.user.user_metadata.full_name)||session.user.email};
+  var payload={class_id:activeClass,title:pollOn?question:(title||''),body:pollOn?null:body,author_email:session.user.email,author_name:(session.user.user_metadata&&session.user.user_metadata.full_name)||session.user.email};
   if(pollOn){payload.poll_question=encodePollQuestion(question,$('pollType').value);payload.poll_options=options;}
   sb.from('notices').insert(payload).then(function(res){
     if(res.error){
@@ -1434,7 +1438,7 @@ $('noticeForm').addEventListener('submit',function(e){
       $('noticeErr').textContent='Post failed: '+(res.error.message||'Supabase rejected the request')+(res.error.code?' ('+res.error.code+')':'');
       throw res.error;
     }
-    $('noticeTitle').value='';$('noticeBody').value='';$('noticePollOn').checked=false;syncNoticePollMode();$('pollQuestion').value='';$('pollType').value='choice';syncPollTypeFields();$('pollScaleMin').value='1';$('pollScaleMax').value='5';$('pollScaleMinLabel').value='';$('pollScaleMaxLabel').value='';document.querySelectorAll('.poll-option-input').forEach(function(x){x.value=''});return fetchNotices();
+    $('noticeTitle').value='';$('noticeTitleOn').checked=false;$('noticeBody').value='';$('noticePollOn').checked=false;syncNoticePollMode();$('pollQuestion').value='';$('pollType').value='choice';syncPollTypeFields();$('pollScaleMin').value='1';$('pollScaleMax').value='5';$('pollScaleMinLabel').value='';$('pollScaleMaxLabel').value='';document.querySelectorAll('.poll-option-input').forEach(function(x){x.value=''});return fetchNotices();
   }).catch(function(err){
     if(!$('noticeErr').textContent)$('noticeErr').textContent='Post failed: '+(err&&err.message?err.message:'Check your connection and Supabase permissions.');
   }).then(function(){btn.disabled=false;});
