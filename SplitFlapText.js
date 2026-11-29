@@ -76,7 +76,21 @@ export default function SplitFlapText({
           if(reduced) { setTile(tile,target[i]); break; }
           top.textContent=ch; bottom.textContent=current[i];
           tile.classList.add('is-flipping');
+          const front = document.createElement('span');
+          front.className = 'split-flap-text__flap split-flap-text__flap--front';
+          const frontChar = document.createElement('span');
+          frontChar.className = 'split-flap-text__char';
+          frontChar.textContent = current[i];
+          front.append(frontChar);
+          const back = document.createElement('span');
+          back.className = 'split-flap-text__flap split-flap-text__flap--back';
+          const backChar = document.createElement('span');
+          backChar.className = 'split-flap-text__char';
+          backChar.textContent = ch;
+          back.append(backChar);
+          tile.append(front, back);
           await sleep(flipDuration*1000);
+          front.remove(); back.remove();
           setTile(tile,ch);
         }
         tile.classList.remove('is-flipping');
