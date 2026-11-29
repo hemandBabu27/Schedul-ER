@@ -8,24 +8,24 @@ document.head.append(stylesheet);
 const target = document.getElementById('siteBrandName');
 if (target) {
   const logo = SplitFlapText({
-    words: ['LAUNCH READY', 'SYNC ONLINE', 'SIGNAL LIVE'],
+    words: ['schedul-er'],
     flipDuration: 0.12,
     stagger: 0.06,
     cycleDelay: 2400,
-    charset: 'alphanumeric',
+    charset: 'abcdefghijklmnopqrstuvwxyz0123456789-',
     flipsPerChar: 8,
     order: 'left',
     align: 'left',
     tileStyle: 'board',
-    tileColor: '#111827',
-    textColor: '#f8fafc',
+    tileColor: '#f3f4f6',
+    textColor: '#374151',
     glare: 0,
     depth: 0.5,
     tileRadius: 8,
     gap: 6,
     fontSize: 52,
     loop: true,
-    padTo: 12,
+    padTo: 10,
     intro: true
   });
   target.replaceChildren(logo.element);
