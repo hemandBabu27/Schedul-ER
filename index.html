@@ -1375,7 +1375,7 @@ if(!window.supabase){
   if(!splash)return;
   var started=Date.now();
   function finish(){
-    var wait=Math.max(0,1200-(Date.now()-started));
+    var wait=Math.max(0,2000-(Date.now()-started));
     window.setTimeout(function(){splash.classList.add('is-hidden');window.setTimeout(function(){splash.remove();},500);},wait);
   }
   if(document.readyState==='complete')finish();
