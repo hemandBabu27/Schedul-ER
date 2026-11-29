@@ -208,6 +208,7 @@ h1 span{font-weight:400;color:var(--ink-2)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff;border-radius:999px;padding:10px 18px;font-size:15px;z-index:30;max-width:calc(100% - 32px);text-align:center}
 @media(prefers-reduced-motion:no-preference){.btn,.cell,.row{transition:background-color .12s}}
 [hidden]{display:none!important}
+.splash-seen .splash-screen{display:none!important}
 .splash-screen{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,rgba(255,255,255,.48) 0%,rgba(245,249,255,.30) 38%,rgba(231,239,250,.22) 100%),linear-gradient(135deg,rgba(255,255,255,.72),rgba(235,243,252,.58) 48%,rgba(255,255,255,.76));backdrop-filter:blur(34px) saturate(1.35);-webkit-backdrop-filter:blur(34px) saturate(1.35);opacity:1;visibility:visible;transition:opacity .45s ease,visibility .45s ease}.splash-screen.is-hidden{opacity:0;visibility:hidden;pointer-events:none}.splash-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}.splash-logo{display:block;width:260px;max-width:min(72vw,320px);height:auto;object-fit:contain}.splash-tagline{font-family:var(--font);font-size:15px;font-weight:600;letter-spacing:.035em;line-height:1.3;text-align:center;color:#596273}@media(prefers-reduced-motion:reduce){.splash-screen{transition:none}}
 
 /* Fixed account action in the upper-right corner */
@@ -233,6 +234,7 @@ h1 span{font-weight:400;color:var(--ink-2)}
 .report-category:hover{background:color-mix(in srgb,var(--category-color) 7%,white)}
 .report-category:before{flex:none}
 </style>
+<script>try{if(localStorage.getItem('schedul-er-splash-seen')==='1')document.documentElement.classList.add('splash-seen')}catch(e){}</script>
 </head>
 <body>
 
@@ -1453,10 +1455,20 @@ if(!window.supabase){
 (function(){
   var splash=document.getElementById('splashScreen');
   if(!splash)return;
+  try{
+    if(localStorage.getItem('schedul-er-splash-seen')==='1'){
+      splash.remove();
+      return;
+    }
+  }catch(e){}
   var started=Date.now();
   function finish(){
-    var wait=Math.max(0,6000-(Date.now()-started));
-    window.setTimeout(function(){splash.classList.add('is-hidden');window.setTimeout(function(){splash.remove();},500);},wait);
+    var wait=Math.max(0,7000-(Date.now()-started));
+    window.setTimeout(function(){
+      try{localStorage.setItem('schedul-er-splash-seen','1')}catch(e){}
+      splash.classList.add('is-hidden');
+      window.setTimeout(function(){splash.remove();},500);
+    },wait);
   }
   if(document.readyState==='complete')finish();
   else window.addEventListener('load',finish,{once:true});
