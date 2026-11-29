@@ -847,7 +847,12 @@ function playUiSound(kind){
     var presets={
       slide:[{f:520,d:.075,g:.13},{f:760,d:.09,g:.10}],
       scroll:[{f:980,d:.035,g:.075}],
-      back:[{f:620,d:.11,g:.14},{f:390,d:.13,g:.10}]
+      back:[{f:620,d:.11,g:.14},{f:390,d:.13,g:.10}],
+      click:[{f:720,d:.045,g:.10}],
+      primary:[{f:660,d:.055,g:.11},{f:880,d:.075,g:.09}],
+      danger:[{f:430,d:.075,g:.12},{f:310,d:.095,g:.09}],
+      close:[{f:690,d:.055,g:.10},{f:490,d:.075,g:.08}],
+      toggle:[{f:540,d:.04,g:.08},{f:700,d:.05,g:.07}]
     };
     (presets[kind]||presets.scroll).forEach(function(p,i){
       var osc=uiAudio.createOscillator(),gain=uiAudio.createGain();
@@ -865,6 +870,19 @@ function playScrollSound(){
   if(now-lastScrollSound<260)return;
   lastScrollSound=now;playUiSound('scroll');
 }
+function buttonSoundKind(button){
+  if(button.id==='noticeBackBtn'||button.id==='cancelBtn'||button.classList.contains('close-pop')||button.textContent.trim()==='×')return 'back';
+  if(button.id==='prev'||button.id==='next')return 'slide';
+  if(button.classList.contains('danger')||/delete|remove|sign out|log out/i.test(button.textContent))return 'danger';
+  if(button.classList.contains('primary')||button.type==='submit'||/save|post|add event|publish|confirm/i.test(button.textContent))return 'primary';
+  if(button.getAttribute('aria-pressed')!==null||button.getAttribute('aria-expanded')!==null||button.type==='checkbox')return 'toggle';
+  return 'click';
+}
+document.addEventListener('click',function(ev){
+  var button=ev.target.closest&&ev.target.closest('button');
+  if(!button||button.disabled||button.getAttribute('aria-disabled')==='true')return;
+  playUiSound(buttonSoundKind(button));
+},true);
 /* ---------- controls ---------- */
 function changeMonthAnimated(direction){
   playUiSound('slide');
