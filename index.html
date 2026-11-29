@@ -1318,8 +1318,8 @@ function fetchNotices(){
     });
   });
 }
-function pollType(raw){var m=String(raw||'').match(/^\\[\\[se:(choice|stars|scale|emoji)\\]\\]/);return m?m[1]:'choice'}
-function pollQuestionText(raw){return String(raw||'').replace(/^\\[\\[se:(?:choice|stars|scale|emoji)\\]\\]/,'')}
+function pollType(raw){var m=String(raw||'').match(/^\[\[se:(choice|stars|scale|emoji)\]\]/);return m?m[1]:'choice'}
+function pollQuestionText(raw){return String(raw||'').replace(/^\[\[se:(?:choice|stars|scale|emoji)\]\]/,'')}
 function encodePollQuestion(question,type){return '[[se:'+(type||'choice')+']]'+question}
 function syncPollTypeFields(){
   var type=$('pollType').value;
