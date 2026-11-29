@@ -848,7 +848,9 @@ function playUiSound(kind){
       slide:[{f:520,d:.075,g:.13},{f:760,d:.09,g:.10}],
       scroll:[{f:980,d:.035,g:.075}],
       back:[{f:620,d:.11,g:.14},{f:390,d:.13,g:.10}],
-      click:[{f:720,d:.045,g:.10}],
+      click:[{f:740,d:.045,g:.10}],
+      select:[{f:820,d:.04,g:.085},{f:1040,d:.055,g:.07}],
+      utility:[{f:600,d:.045,g:.08},{f:780,d:.055,g:.07}],
       primary:[{f:660,d:.055,g:.11},{f:880,d:.075,g:.09}],
       danger:[{f:430,d:.075,g:.12},{f:310,d:.095,g:.09}],
       close:[{f:690,d:.055,g:.10},{f:490,d:.075,g:.08}],
@@ -871,16 +873,21 @@ function playScrollSound(){
   lastScrollSound=now;playUiSound('scroll');
 }
 function buttonSoundKind(button){
-  if(button.id==='noticeBackBtn'||button.id==='cancelBtn'||button.classList.contains('close-pop')||button.textContent.trim()==='×')return 'back';
+  var label=(button.getAttribute('aria-label')||button.title||button.textContent||'').trim().toLowerCase();
+  if(button.id==='noticeBackBtn'||button.id==='cancelBtn'||button.classList.contains('close-pop')||label==='×'||/^(back|close|cancel)/.test(label))return 'back';
   if(button.id==='prev'||button.id==='next')return 'slide';
-  if(button.classList.contains('danger')||/delete|remove|sign out|log out/i.test(button.textContent))return 'danger';
-  if(button.classList.contains('primary')||button.type==='submit'||/save|post|add event|publish|confirm/i.test(button.textContent))return 'primary';
-  if(button.getAttribute('aria-pressed')!==null||button.getAttribute('aria-expanded')!==null||button.type==='checkbox')return 'toggle';
+  if(button.classList.contains('danger')||/delete|remove|sign out|log out|reject|clear all/.test(label))return 'danger';
+  if(button.classList.contains('primary')||button.type==='submit'||/save|post|add event|publish|confirm|send/.test(label))return 'primary';
+  if(button.getAttribute('aria-pressed')!==null||button.getAttribute('aria-expanded')!==null||button.type==='checkbox'||button.getAttribute('role')==='switch')return 'toggle';
+  if(button.classList.contains('cell')||button.classList.contains('category-filter')||button.classList.contains('report-category')||/^(today|all|assignment|exam|presentation)$/.test(label))return 'select';
+  if(button.classList.contains('default-color')||button.id==='copyMonthlyReport'||/copy|share|profile|notification|settings|select all|clear selection/.test(label))return 'utility';
   return 'click';
 }
 document.addEventListener('click',function(ev){
   var button=ev.target.closest&&ev.target.closest('button');
   if(!button||button.disabled||button.getAttribute('aria-disabled')==='true')return;
+  // Month navigation and Notice Board back already play their own transition sounds.
+  if(button.id==='prev'||button.id==='next'||button.id==='noticeBackBtn')return;
   playUiSound(buttonSoundKind(button));
 },true);
 /* ---------- controls ---------- */
