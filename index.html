@@ -1279,8 +1279,11 @@ function fetchNotices(){
         var ownLike=likes.some(function(x){return String(x.notice_id)===String(n.id)&&String(x.user_email||'').toLowerCase()===email});
         var likeCount=likes.filter(function(x){return String(x.notice_id)===String(n.id)}).length;
         var actions=h('div',{class:'notice-actions'});
-        var likeBtn=h('button',{class:'btn notice-like'+(ownLike?' liked':''),type:'button',text:(ownLike?'♥ Liked':'♡ Like')+' · '+likeCount});
+        var likeBtn=h('button',{class:'btn notice-like'+(ownLike?' liked':''),type:'button','aria-pressed':String(ownLike)});
+        var likeThumb=h('span',{class:'like-thumb',text:'👍','aria-hidden':'true'});
+        likeBtn.append(likeThumb,document.createTextNode((ownLike?'Liked':'Like')+' · '+likeCount));
         likeBtn.addEventListener('click',function(){
+          if(!ownLike){playUiSound('thumbs');likeThumb.classList.remove('thumb-pop');void likeThumb.offsetWidth;likeThumb.classList.add('thumb-pop');}
           likeBtn.disabled=true;
           var q=ownLike
             ?sb.from('notice_likes').delete().eq('notice_id',n.id).eq('user_email',session.user.email)
