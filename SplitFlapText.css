@@ -34,15 +34,15 @@
   overflow: hidden;
   border-radius: var(--split-flap-radius, 8px);
   background:
-    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.16), transparent 44%),
+    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.95), transparent 70%),
     linear-gradient(
       180deg,
-      color-mix(in srgb, var(--split-flap-tile-color, #111827) 82%, white),
-      var(--split-flap-tile-color, #111827)
+      color-mix(in srgb, var(--split-flap-tile-color, #f3f4f6) 35%, white),
+      var(--split-flap-tile-color, #f3f4f6)
     );
   box-shadow:
     0 0.035em 0.08em rgba(255, 255, 255, 0.08) inset,
-    0 -0.05em 0.1em rgba(0, 0, 0, 0.38) inset,
+    0 -0.05em 0.1em rgba(107, 114, 128, 0.10) inset,
     0 calc(0.16em * var(--split-flap-lift, 1)) calc(0.38em * var(--split-flap-lift, 1))
       rgba(0, 0, 0, var(--split-flap-drop, 0.28));
   perspective: 10em;
@@ -62,13 +62,13 @@
     90deg,
     transparent,
     rgba(255, 255, 255, 0.18) 18%,
-    rgba(0, 0, 0, var(--split-flap-hinge-shade, 0.64)) 50%,
+    rgba(107, 114, 128, 0.28) 50%,
     rgba(255, 255, 255, 0.14) 82%,
     transparent
   );
   box-shadow:
     0 -1px 0 rgba(255, 255, 255, 0.08),
-    0 1px 0 rgba(0, 0, 0, 0.5);
+    0 1px 0 rgba(107, 114, 128, 0.18);
   pointer-events: none;
 }
 
@@ -79,7 +79,7 @@
   z-index: 9;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: inherit;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2) inset;
+  box-shadow: 0 0 0 1px rgba(107, 114, 128, 0.12) inset;
   pointer-events: none;
 }
 
@@ -123,7 +123,7 @@
   color: var(--split-flap-text-color, #f8fafc);
   text-shadow:
     0 0.025em 0 rgba(255, 255, 255, 0.16),
-    0 0.09em 0.16em rgba(0, 0, 0, 0.42);
+    0 0.09em 0.16em rgba(55, 65, 81, 0.12);
 }
 
 .split-flap-text__half--top .split-flap-text__char,
@@ -151,7 +151,7 @@
 .split-flap-text__flap--back {
   transform-origin: center top;
   transform: rotateX(90deg);
-  box-shadow: inset 0 calc(var(--split-flap-edge, 0em) * -1) 0 rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 calc(var(--split-flap-edge, 0em) * -1) 0 rgba(107, 114, 128, 0.18);
   animation: split-flap-back var(--split-flap-flip-duration, 0.12s) linear both;
 }
 
