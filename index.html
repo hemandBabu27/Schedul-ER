@@ -208,7 +208,7 @@ h1 span{font-weight:400;color:var(--ink-2)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff;border-radius:999px;padding:10px 18px;font-size:15px;z-index:30;max-width:calc(100% - 32px);text-align:center}
 @media(prefers-reduced-motion:no-preference){.btn,.cell,.row{transition:background-color .12s}}
 [hidden]{display:none!important}
-.site-branding{text-align:center;margin:18px auto 0;display:flex;flex-direction:column;align-items:center;gap:2px}.site-branding div{font-size:10px;line-height:1.2;color:var(--ink-2);letter-spacing:.02em}.site-branding .site-brand-name{font-family:"Coral Pixels","Source Sans 3",sans-serif;font-size:16px;font-weight:400;line-height:1.5;color:var(--ink);letter-spacing:0}
+.site-branding{text-align:center;margin:18px auto 0;display:flex;flex-direction:column;align-items:center;gap:2px}.site-branding div{font-size:10px;line-height:1.2;color:var(--ink-2);letter-spacing:.02em}.site-branding .site-brand-name{display:flex;justify-content:center;align-items:center;min-height:19px;max-width:100%;overflow:hidden}.site-branding .site-brand-name .split-flap-text{font-size:16px;gap:2px;letter-spacing:0}
 </style>
 </head>
 <body>
@@ -358,7 +358,7 @@ h1 span{font-weight:400;color:var(--ink-2)}
     </div>
   </form>
 </div>
-<div class="site-branding" aria-label="Schedul-ER by Lostrep"><div class="site-brand-name">schedul-er</div><div>A Lostrep Initiative</div></div>
+<div class="site-branding" aria-label="Schedul-ER by Lostrep"><div class="site-brand-name" id="siteBrandName" aria-label="schedul-er"></div><div>A Lostrep Initiative</div></div>
 <div id="visitorCounter" style="text-align:center;font-size:11px;color:var(--ink-3);padding:4px 0 0;margin-top:4px" aria-live="polite">— visitors</div>
 <div class="toast" id="toast" role="status" hidden></div>
 <div class="overlay" id="profileOverlay" hidden>
@@ -1367,6 +1367,7 @@ if(!window.supabase){
 }
 })();
 </script>
+<script type="module" src="/src/split-flap-mount.jsx"></script>
 
 </body>
 </html>
