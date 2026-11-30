@@ -106,12 +106,6 @@ h1 span{font-weight:400;color:var(--ink-2)}
 .dots{display:none;gap:3px;justify-content:center;flex-wrap:wrap}
 .dots i{width:6px;height:6px;border-radius:50%;background:var(--c)}
 .legend{margin:12px 0 0;font-size:14px;color:var(--ink-2)}
-.visitor-counter{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;text-align:center;margin:18px auto 4px;padding:8px 12px;color:var(--ink-2);font-size:12px;font-variant-numeric:tabular-nums}
-.visitor-stat{display:inline-flex;align-items:center;gap:5px}
-.visitor-stat strong{color:var(--ink);font-weight:700}
-.visitor-live-dot{width:7px;height:7px;border-radius:50%;background:#34c759;box-shadow:0 0 0 3px #34c75922;display:inline-block}
-.visitor-divider{color:var(--ink-3)}
-
 @media(max-width:640px){
   .cell{min-height:58px;padding:4px 2px;align-items:center}
   .chips{display:none}
@@ -416,11 +410,7 @@ h1 span{font-weight:400;color:var(--ink-2)}
     </div>
   </form>
 </div>
-<div id="visitorCounter" class="visitor-counter" aria-live="polite" aria-label="Website visitor statistics">
-  <span class="visitor-stat"><i class="visitor-live-dot" aria-hidden="true"></i><strong id="onlineVisitors">—</strong> online now</span>
-  <span class="visitor-divider" aria-hidden="true">·</span>
-  <span class="visitor-stat"><strong id="totalVisitors">—</strong> total visitors</span>
-</div>
+<div id="visitorCounter" style="text-align:center;font-size:11px;color:var(--ink-3);padding:4px 0 0;margin-top:4px" aria-live="polite">— visitors</div>
 <div class="toast" id="toast" role="status" hidden></div>
 <div class="overlay" id="profileOverlay" hidden>
   <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
@@ -1583,59 +1573,27 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden&&sb)
 
 render();
 
-/* ---------- anonymous website visitor analytics ----------
-   One random browser ID is stored locally. Supabase stores only that ID
-   and first/last-seen timestamps; no names, emails, or IP addresses.
-   Visible tabs send a heartbeat every 30 seconds. Online = seen in 90 seconds.
+/* ---------- registered Supabase account counter ----------
+ // Reads only an aggregate count through a restricted SECURITY DEFINER RPC.
+ // No user emails, IDs, or other account details are exposed to the browser.
  */
-var schedulErVisitorId=null;
-function getSchedulErVisitorId(){
-  if(schedulErVisitorId)return schedulErVisitorId;
-  var key='schedul-er-visitor-id';
-  try{
-    var saved=localStorage.getItem(key);
-    if(saved&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(saved)){
-      schedulErVisitorId=saved;return saved;
-    }
-  }catch(ignore){}
-  var id=(window.crypto&&typeof window.crypto.randomUUID==='function')
-    ?window.crypto.randomUUID()
-    :'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
-  schedulErVisitorId=id;
-  try{localStorage.setItem(key,id)}catch(ignore){}
-  return id;
-}
-function updateVisitorDisplay(row){
-  var online=$('onlineVisitors'),total=$('totalVisitors');
-  if(!row||!online||!total)return;
-  var onlineCount=Number(row.online_now),totalCount=Number(row.total_visitors);
-  if(!Number.isSafeInteger(onlineCount)||onlineCount<0||!Number.isSafeInteger(totalCount)||totalCount<0)throw new Error('Invalid visitor statistics returned by Supabase.');
-  online.textContent=onlineCount.toLocaleString();
-  total.textContent=totalCount.toLocaleString();
-}
-function sendVisitorHeartbeat(){
-  if(!sb||document.hidden)return;
-  sb.rpc('track_site_visitor',{p_visitor_id:getSchedulErVisitorId()})
+function countRegisteredUsers(){
+  var el=$('visitorCounter');
+  if(!el||!sb)return;
+  el.textContent='Loading registered users…';
+  sb.rpc('get_registered_user_count')
     .then(function(res){
       if(res.error)throw res.error;
-      var row=Array.isArray(res.data)?res.data[0]:res.data;
-      updateVisitorDisplay(row);
+      var total=Number(res.data);
+      if(!Number.isSafeInteger(total)||total<0)throw new Error('The database returned an invalid user count.');
+      var count=Math.max(0,total-4);
+      el.textContent=count.toLocaleString()+' '+(count===1?'registered user':'registered users');
     })
     .catch(function(err){
-      console.error('Schedul-ER visitor tracking failed:',err);
-      var online=$('onlineVisitors'),total=$('totalVisitors');
-      if(online&&online.textContent==='—')online.textContent='—';
-      if(total&&total.textContent==='—')total.textContent='—';
-      var counter=$('visitorCounter');
-      if(counter)counter.title='Visitor statistics unavailable. Check the Supabase visitor analytics migration.';
+      console.error('Registered-user count failed:',err);
+      el.textContent='Registered-user count unavailable';
+      el.title=(err&&err.message?err.message:'Check the Supabase migration and API access.');
     });
-}
-function startVisitorTracking(){
-  sendVisitorHeartbeat();
-  window.setInterval(sendVisitorHeartbeat,30000);
-  document.addEventListener('visibilitychange',function(){
-    if(!document.hidden)sendVisitorHeartbeat();
-  });
 }
 
 if(!window.supabase){
@@ -1645,7 +1603,7 @@ if(!window.supabase){
 }else{
   try{
     sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
-    startVisitorTracking();
+    countRegisteredUsers();
     sb.auth.onAuthStateChange(function(ev,s){setTimeout(function(){setSession(s)},0)});
     sb.auth.getSession().then(function(res){setSession(res.data.session)}).catch(function(){setSession(null)});
   }catch(err){
