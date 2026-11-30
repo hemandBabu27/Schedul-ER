@@ -844,13 +844,24 @@ $('bulkOverlay').addEventListener('click',function(e){if(e.target===$('bulkOverl
 $('bulkDeleteConfirm').addEventListener('click',function(){var ids=Object.keys(bulkSelected).filter(function(id){return bulkSelected[id]});if(!ids.length||!canWrite)return;if(!confirm('Delete '+ids.length+' selected event(s)? This cannot be undone.'))return;var deleted=events.filter(function(e){return ids.indexOf(e.id)>=0});var btn=$('bulkDeleteConfirm');btn.disabled=true;btn.textContent='Deleting…';$('bulkErr').textContent='';sb.from(TABLE).delete().in('id',ids).eq('class_id',activeClass).select('id').then(unwrap).then(function(res){if(!res.data||!res.data.length)throw {code:'invalid_argument'};return fetchAll()}).then(function(){$('bulkOverlay').hidden=true;toast('Deleted '+deleted.length+' event(s)',deleted)}).catch(function(ex){$('bulkErr').textContent=errMsg(ex)}).then(function(){btn.textContent='Delete selected';updateBulkCount()})});
 /* ---------- subtle interface sounds ---------- */
 var uiAudio=null,lastScrollSound=0;
-function playUiSound(kind){
+function unlockUiAudio(){
   try{
     var AudioCtx=window.AudioContext||window.webkitAudioContext;
     if(!AudioCtx)return;
-    if(!uiAudio)uiAudio=new AudioCtx();
-    if(uiAudio.state==='suspended')uiAudio.resume();
-    var now=uiAudio.currentTime;
+    if(!uiAudio||uiAudio.state==='closed')uiAudio=new AudioCtx();
+    if(uiAudio.state==='suspended')uiAudio.resume().catch(function(){});
+  }catch(ignore){}
+}
+// Browsers require audio to be unlocked by a real user gesture. Unlock early,
+// then resume again before scheduling each sound (including after tab suspension).
+['pointerdown','touchstart','keydown'].forEach(function(type){
+  document.addEventListener(type,unlockUiAudio,{capture:true,passive:true});
+});
+function playUiSound(kind){
+  try{
+    unlockUiAudio();
+    if(!uiAudio)return;
+    var AudioCtx=window.AudioContext||window.webkitAudioContext;
     var presets={
       slide:[{f:520,d:.075,g:.13},{f:760,d:.09,g:.10}],
       scroll:[{f:980,d:.035,g:.075}],
@@ -861,17 +872,25 @@ function playUiSound(kind){
       primary:[{f:660,d:.055,g:.11},{f:880,d:.075,g:.09}],
       danger:[{f:430,d:.075,g:.12},{f:310,d:.095,g:.09}],
       close:[{f:690,d:.055,g:.10},{f:490,d:.075,g:.08}],
-      toggle:[{f:540,d:.04,g:.08},{f:700,d:.05,g:.07}]
+      toggle:[{f:540,d:.04,g:.08},{f:700,d:.05,g:.07}],
+      thumbs:[{f:520,d:.06,g:.13},{f:880,d:.07,g:.12},{f:1175,d:.09,g:.10}]
     };
-    (presets[kind]||presets.scroll).forEach(function(p,i){
-      var osc=uiAudio.createOscillator(),gain=uiAudio.createGain();
-      osc.type='sine';osc.frequency.setValueAtTime(p.f,now+i*.045);
-      gain.gain.setValueAtTime(0,now+i*.045);
-      gain.gain.linearRampToValueAtTime(p.g*.18,now+i*.045+.008);
-      gain.gain.exponentialRampToValueAtTime(.0001,now+i*.045+p.d);
-      osc.connect(gain);gain.connect(uiAudio.destination);
-      osc.start(now+i*.045);osc.stop(now+i*.045+p.d+.01);
-    });
+    var tones=presets[kind]||presets.scroll;
+    var schedule=function(){
+      if(!uiAudio||uiAudio.state!=='running')return;
+      var now=uiAudio.currentTime;
+      tones.forEach(function(p,i){
+        var osc=uiAudio.createOscillator(),gain=uiAudio.createGain(),start=now+i*.045;
+        osc.type='sine';osc.frequency.setValueAtTime(p.f,start);
+        gain.gain.setValueAtTime(0,start);
+        gain.gain.linearRampToValueAtTime(p.g*.18,start+.008);
+        gain.gain.exponentialRampToValueAtTime(.0001,start+p.d);
+        osc.connect(gain);gain.connect(uiAudio.destination);
+        osc.start(start);osc.stop(start+p.d+.01);
+      });
+    };
+    if(uiAudio.state==='running')schedule();
+    else if(uiAudio.state==='suspended')uiAudio.resume().then(schedule).catch(function(){});
   }catch(ignore){}
 }
 function playScrollSound(){
