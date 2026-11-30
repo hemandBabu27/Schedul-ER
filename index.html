@@ -61,7 +61,7 @@ body.notice-page-open{overflow:hidden}
 body.notice-page-open #profileBtn,body.notice-page-open #monthlyReportToggle{display:none}
 @media(max-width:640px){.month-heading{flex-wrap:wrap;gap:8px}}
 #profileBtn{position:fixed;top:10px;right:max(12px,env(safe-area-inset-right));z-index:100;width:42px;height:42px;min-width:42px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;font-size:17px;font-weight:700;border:2px solid #fff;box-shadow:0 2px 10px #0002}
-#profileBtn:hover{background:#086bd2}
+#profileBtn:hover{filter:brightness(.9)}
 #profileBtn[hidden]{display:none}
 
 h1{margin:0;font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.01em}
@@ -1480,7 +1480,10 @@ function setSession(s){
     var profileName=String((s.user.user_metadata&&s.user.user_metadata.full_name)||s.user.email||'U').trim();
     var initial=Array.from(profileName)[0]||'U';
     $('profileBtn').textContent=initial.toUpperCase();
-    $('profileBtn').setAttribute('aria-label','Open profile for '+profileName);
+    var avatarColors={'23':'#16856b','24':'#2864c7','25':'#8052b8','26':'#a45b18'};
+    $('profileBtn').style.backgroundColor=canWrite?'#dc2626':(avatarColors[activeClass]||'#526477');
+    $('profileBtn').style.color='#fff';
+    $('profileBtn').setAttribute('aria-label',(canWrite?'Administrator':'Student')+' profile for '+profileName);
   }
   $('editLoginBtn').hidden=canWrite;
   if(s){
