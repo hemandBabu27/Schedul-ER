@@ -1019,6 +1019,22 @@ $('days').addEventListener('wheel',function(ev){
   },{passive:true});
 })();
 $('todayBtn').addEventListener('click',function(){select(todayKey(),false)});
+function initCalendarJump(){
+  var year=$('jumpYear'),month=$('jumpMonth'),now=new Date().getFullYear();
+  year.replaceChildren();
+  for(var y=now-10;y<=now+10;y++)year.append(h('option',{value:String(y),text:String(y)}));
+  month.replaceChildren();
+  for(var m=0;m<12;m++)month.append(h('option',{value:String(m),text:new Intl.DateTimeFormat('en-IN',{month:'long'}).format(new Date(2020,m,1))}));
+  year.value=String(view.getFullYear());month.value=String(view.getMonth());
+}
+initCalendarJump();
+$('jumpCalendarBtn').addEventListener('click',function(){
+  var y=Number($('jumpYear').value),m=Number($('jumpMonth').value);
+  if(!Number.isInteger(y)||!Number.isInteger(m)||m<0||m>11)return;
+  view=new Date(y,m,1);selected=key(new Date(y,m,1));activeCategoryFilter='';render();playUiSound('click');
+});
+$('jumpYear').addEventListener('keydown',function(ev){if(ev.key==='Enter')$('jumpCalendarBtn').click()});
+$('jumpMonth').addEventListener('keydown',function(ev){if(ev.key==='Enter')$('jumpCalendarBtn').click()});
 $('addBtn').addEventListener('click',function(){if(canWrite)openForm(null,selected);else openAuth()});
 $('addSel').addEventListener('click',function(){if(canWrite)openForm(null,selected);else openAuth()});
 
