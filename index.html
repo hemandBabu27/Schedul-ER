@@ -1419,8 +1419,8 @@ function renderTimetable(){
   for(var p=1;p<=7;p++)head.append(h('th',{text:'Period '+p}));table.append(h('thead',{},head));
   var body=h('tbody');
   timetableDays.forEach(function(day,d){var row=h('tr');row.append(h('th',{scope:'row',text:day}));
-    for(var p=1;p<=7;p++){var key=d+':'+p,item=timetableValues[key]||{},subject=item.subject||'',cell=h('td',{class:'course-cell'});
-      cell.append(h('button',{type:'button',text:subject||'—',title:'View course details','aria-label':day+' period '+p+': '+(subject||'empty'),onclick:function(){openCourseDetails(key)}}));row.append(cell);}
+    for(let p=1;p<=7;p++){let key=d+':'+p,item=timetableValues[key]||{},subject=item.subject||'',cell=h('td',{class:'course-cell'});
+      cell.append(h('button',{type:'button',text:subject||'—',title:canWrite?'Add or edit this period':'View course details','aria-label':day+' period '+p+': '+(subject||'empty'),onclick:function(){openCourseDetails(key)}}));row.append(cell);}
     body.append(row);
   });
   table.append(body);host.replaceChildren(table);$('timetableSave').hidden=true;
