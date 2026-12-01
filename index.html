@@ -50,6 +50,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;padding-right:50px}
 .month-heading{display:flex;align-items:center;gap:12px;min-width:0}
 #noticeJumpBtn{white-space:nowrap}
+#timetablePage{position:fixed;inset:0;z-index:150;background:var(--bg);overflow:auto;padding:20px max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
+#timetablePage[hidden]{display:none!important}
+body.timetable-page-open{overflow:hidden}
+body.timetable-page-open #profileBtn,body.timetable-page-open #monthlyReportToggle{display:none}
 #noticePage{position:fixed;inset:0;z-index:150;background:var(--bg);overflow:auto;padding:20px max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
 #noticePage[hidden]{display:none!important}
 .notice-page-header{max-width:1000px;margin:0 auto 22px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
@@ -269,6 +273,7 @@ h1 span{font-weight:400;color:var(--ink-2)}
     <div class="month-heading">
       <h1 id="monthTitle"></h1>
       <button class="btn" id="noticeJumpBtn" type="button">Notice Board</button>
+      <button class="btn" id="timetableJumpBtn" type="button">Timetable</button>
     </div>
     <div class="controls">
       <button class="btn icon" id="prev" type="button" aria-label="Previous month"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
@@ -327,11 +332,6 @@ h1 span{font-weight:400;color:var(--ink-2)}
     <h1>Notice Board</h1>
   </header>
   <div class="notice-page-content">
-  <section class="timetable-section" aria-labelledby="timetableHead">
-    <div class="timetable-head"><h2 id="timetableHead">Class timetable</h2><div class="timetable-actions"><button class="btn primary" id="timetableSave" type="button" hidden>Save timetable</button></div></div>
-    <div class="timetable-scroll"><div id="timetableGrid"><p class="empty">Sign in to view the class timetable.</p></div></div>
-    <p class="timetable-note" id="timetableInfo">Five weekdays · Seven periods per day.</p>
-  </section>
   <section class="noticeboard" id="noticeboard" aria-labelledby="noticeHead">
     <h2 id="noticeHead">Class noticeboard</h2>
     <p class="sub" id="noticeInfo">Sign in with your TKMCE class account to view and post notices.</p>
@@ -371,6 +371,20 @@ h1 span{font-weight:400;color:var(--ink-2)}
     </form>
     <div id="noticeList" class="list"><p class="empty">Sign in to view class notices.</p></div>
   </section>
+  </div>
+</main>
+
+<main id="timetablePage" hidden>
+  <header class="notice-page-header">
+    <button class="btn" id="timetableBackBtn" type="button">← Back to calendar</button>
+    <h1>Class Timetable</h1>
+  </header>
+  <div class="notice-page-content">
+    <section class="timetable-section" aria-labelledby="timetableHead">
+      <div class="timetable-head"><h2 id="timetableHead">Five-day timetable</h2><div class="timetable-actions"><button class="btn primary" id="timetableSave" type="button" hidden>Save timetable</button></div></div>
+      <div class="timetable-scroll"><div id="timetableGrid"><p class="empty">Sign in to view the class timetable.</p></div></div>
+      <p class="timetable-note" id="timetableInfo">Five weekdays · Seven periods per day.</p>
+    </section>
   </div>
 </main>
 
@@ -1150,6 +1164,17 @@ function refreshProfileNotificationStatus(){
     ?'Notifications are enabled on this device. Background alerts can arrive while the browser is closed.'
     :allowed?'Browser permission is allowed, but background notifications are not enabled yet.':'Notifications are not enabled on this device.';
 }
+function openTimetablePage(){
+  $('wrap').hidden=true;$('timetablePage').hidden=false;
+  document.body.classList.add('timetable-page-open');$('timetablePage').scrollTop=0;
+  if(activeClass)fetchTimetable();$('timetableBackBtn').focus();
+}
+function closeTimetablePage(){
+  playUiSound('back');$('timetablePage').hidden=true;$('wrap').hidden=false;
+  document.body.classList.remove('timetable-page-open');$('timetableJumpBtn').focus();
+}
+$('timetableJumpBtn').addEventListener('click',openTimetablePage);
+$('timetableBackBtn').addEventListener('click',closeTimetablePage);
 function openNoticePage(){
   $('wrap') && ($('wrap').hidden=true);
   $('noticePage').hidden=false;
@@ -1168,7 +1193,7 @@ $('noticeJumpBtn').addEventListener('click',openNoticePage);
 $('noticeBackBtn').addEventListener('click',closeNoticePage);
 $('noticePage').addEventListener('scroll',playScrollSound,{passive:true});
 $('noticeList').addEventListener('scroll',playScrollSound,{passive:true});
-window.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&!$('noticePage').hidden)closeNoticePage()});
+window.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&!$('noticePage').hidden)closeNoticePage();if(ev.key==='Escape'&&!$('timetablePage').hidden)closeTimetablePage()});
 $('monthlyReportToggle').addEventListener('click',function(){
   var panel=$('monthlyReportPanel'),open=panel.hidden;
   panel.hidden=!open;
