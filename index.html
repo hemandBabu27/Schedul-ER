@@ -129,6 +129,20 @@ h1 span{font-weight:400;color:var(--ink-2)}
 .monthly-report-close{border:0;background:var(--fill);border-radius:50%;width:30px;height:30px;font-size:20px;line-height:1;cursor:pointer}
 .noticeboard{margin:0;border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff}
 .noticeboard h2{margin:0;font-size:20px}
+.timetable-section{margin:0 0 22px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.timetable-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.timetable-head h2{margin:0;font-size:20px}
+.timetable-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.timetable-grid{border-collapse:collapse;width:100%;min-width:760px;table-layout:fixed;font-size:13px}
+.timetable-grid th,.timetable-grid td{border:1px solid var(--line);padding:6px;text-align:center;vertical-align:middle}
+.timetable-grid th{background:#f5f5f7;font-weight:700}
+.timetable-grid th:first-child{width:90px}
+.timetable-grid td:first-child{background:#f8f8fa;font-weight:700}
+.timetable-grid input{width:100%;min-width:0;border:1px solid #e5e5ea;border-radius:7px;background:#f5f5f7;padding:8px 5px;text-align:center;font:inherit;color:var(--ink)}
+.timetable-grid input:disabled{border-color:transparent;background:transparent;color:var(--ink);opacity:1}
+.timetable-note{font-size:13px;color:var(--ink-2);margin:8px 0 0}
+.timetable-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
 .notice-unread{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0;padding:10px 12px;border:1px solid #f2c66d;border-radius:10px;background:#fff8e8;color:#805400;font-size:14px}
 .notice-unread[hidden]{display:none}
 .notice-unread strong{font-weight:700}
@@ -313,6 +327,11 @@ h1 span{font-weight:400;color:var(--ink-2)}
     <h1>Notice Board</h1>
   </header>
   <div class="notice-page-content">
+  <section class="timetable-section" aria-labelledby="timetableHead">
+    <div class="timetable-head"><h2 id="timetableHead">Class timetable</h2><div class="timetable-actions"><button class="btn primary" id="timetableSave" type="button" hidden>Save timetable</button></div></div>
+    <div class="timetable-scroll"><div id="timetableGrid"><p class="empty">Sign in to view the class timetable.</p></div></div>
+    <p class="timetable-note" id="timetableInfo">Five weekdays · Seven periods per day.</p>
+  </section>
   <section class="noticeboard" id="noticeboard" aria-labelledby="noticeHead">
     <h2 id="noticeHead">Class noticeboard</h2>
     <p class="sub" id="noticeInfo">Sign in with your TKMCE class account to view and post notices.</p>
@@ -1268,6 +1287,51 @@ function classForEmail(email){
 function isAdminEmail(email){
   return ['er27@gmail.com','er28@gmail.com','er29@gmail.com','er30@gmail.com'].indexOf(String(email||'').trim().toLowerCase())>=0;
 }
+var timetableValues={};
+var timetableDays=['Monday','Tuesday','Wednesday','Thursday','Friday'];
+function renderTimetable(){
+  var host=$('timetableGrid');if(!host)return;
+  var table=h('table',{class:'timetable-grid'}),head=h('tr');
+  head.append(h('th',{text:'Day'}));
+  for(var p=1;p<=7;p++)head.append(h('th',{text:'Period '+p}));
+  table.append(h('thead',{},head));
+  var body=h('tbody');
+  timetableDays.forEach(function(day,d){
+    var row=h('tr');row.append(h('th',{scope:'row',text:day}));
+    for(var p=1;p<=7;p++){
+      var key=d+':'+p,value=timetableValues[key]||'';
+      var input=h('input',{type:'text',maxlength:'80',value:value,placeholder:canWrite?'Enter subject':'—','aria-label':day+' period '+p,disabled:!canWrite});
+      if(canWrite)input.addEventListener('input',function(){timetableValues[key]=input.value;});
+      row.append(h('td',{},input));
+    }
+    body.append(row);
+  });
+  table.append(body);host.replaceChildren(table);
+  $('timetableSave').hidden=!canWrite;
+  $('timetableInfo').textContent=canWrite?'Edit the subject fields and save your changes.':'Five weekdays · Seven periods per day · View only.';
+}
+function fetchTimetable(){
+  var host=$('timetableGrid');
+  if(!sb||!activeClass){host.textContent='Sign in to view the class timetable.';$('timetableSave').hidden=true;return Promise.resolve();}
+  host.textContent='Loading timetable…';
+  return sb.from('class_timetable').select('day_index,period_index,subject').eq('class_id',activeClass).then(function(res){
+    if(res.error){host.textContent='Timetable setup required. Ask an administrator to apply the timetable SQL migration.';$('timetableInfo').textContent=res.error.message;return;}
+    timetableValues={};
+    (res.data||[]).forEach(function(x){timetableValues[Number(x.day_index)+':'+Number(x.period_index)]=x.subject||'';});
+    renderTimetable();
+  }).catch(function(err){host.textContent='Could not load timetable: '+(err.message||'Check connection.');});
+}
+$('timetableSave').addEventListener('click',function(){
+  if(!canWrite||!sb||!activeClass)return;
+  var rows=[];
+  for(var d=0;d<5;d++)for(var p=1;p<=7;p++)rows.push({class_id:activeClass,day_index:d,period_index:p,subject:String(timetableValues[d+':'+p]||'').trim()||null});
+  var button=this;button.disabled=true;button.textContent='Saving…';
+  sb.from('class_timetable').upsert(rows,{onConflict:'class_id,day_index,period_index'}).then(function(res){
+    if(res.error)throw res.error;
+    toast('Timetable saved.');return fetchTimetable();
+  }).catch(function(err){toast('Timetable save failed: '+(err.message||'Check SQL migration and permissions.'));})
+  .then(function(){button.disabled=false;button.textContent='Save timetable';});
+});
 function noticeReadKey(){
   var email=String(session&&session.user&&session.user.email||'').trim().toLowerCase();
   return 'schedul-er-notice-read:'+String(activeClass||'')+':'+email;
@@ -1528,8 +1592,8 @@ function setSession(s){
   $('editLoginBtn').hidden=canWrite;
   if(s){
     $('authOverlay').hidden=true;
-    if(activeClass){showNote('Loading '+classLabel(activeClass)+'…');startRealtime();fetchAll();fetchNotices();}
-    else {stopRealtime();events=[];loaded=true;showNote('This email is not assigned to a class.');render();$('noticeList').textContent='No class access for this account.';}
+    if(activeClass){showNote('Loading '+classLabel(activeClass)+'…');startRealtime();fetchAll();fetchNotices();fetchTimetable();}
+    else {stopRealtime();events=[];loaded=true;showNote('This email is not assigned to a class.');render();$('noticeList').textContent='No class access for this account.';$('timetableGrid').textContent='No class access for this account.';$('timetableSave').hidden=true;}
   }else{
     stopRealtime();$('authOverlay').hidden=true;
     if(!$('overlay').hidden)closeForm();
