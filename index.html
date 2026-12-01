@@ -129,6 +129,12 @@ h1 span{font-weight:400;color:var(--ink-2)}
 .monthly-report-close{border:0;background:var(--fill);border-radius:50%;width:30px;height:30px;font-size:20px;line-height:1;cursor:pointer}
 .noticeboard{margin:0;border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff}
 .noticeboard h2{margin:0;font-size:20px}
+.notice-unread{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0;padding:10px 12px;border:1px solid #f2c66d;border-radius:10px;background:#fff8e8;color:#805400;font-size:14px}
+.notice-unread[hidden]{display:none}
+.notice-unread strong{font-weight:700}
+.notice-unread button{flex-shrink:0;border:0;border-radius:8px;padding:7px 10px;background:#f1e2bd;color:#674300;font:inherit;font-weight:600;cursor:pointer}
+.notice-unread.is-clear{border-color:var(--line);background:#f5f5f7;color:var(--ink-2)}
+.notice-unread.is-clear button{background:#e5e5ea;color:var(--ink)}
 .notice-form{display:grid;gap:12px;margin:10px 0 14px;font-family:var(--font)}
 .notice-form,.notice-form *{font-family:var(--font)}
 .notice-form input,.notice-form textarea,.notice-form select{width:100%;font-family:var(--font);font-size:15px;line-height:1.4;background:#f5f5f7;border:1px solid #e5e5ea;border-radius:11px;padding:10px 12px;color:var(--ink);box-shadow:none}
@@ -310,6 +316,7 @@ h1 span{font-weight:400;color:var(--ink-2)}
   <section class="noticeboard" id="noticeboard" aria-labelledby="noticeHead">
     <h2 id="noticeHead">Class noticeboard</h2>
     <p class="sub" id="noticeInfo">Sign in with your TKMCE class account to view and post notices.</p>
+    <div class="notice-unread" id="noticeUnread" role="status" aria-live="polite" hidden><span id="noticeUnreadText"></span><button id="noticeMarkRead" type="button">Mark all as read</button></div>
     <form class="notice-form" id="noticeForm" hidden>
       <div id="noticeTextFields">
         <label class="notice-poll-toggle"><input id="noticeTitleOn" type="checkbox"> Add a title (optional)</label>
@@ -1261,12 +1268,35 @@ function classForEmail(email){
 function isAdminEmail(email){
   return ['er27@gmail.com','er28@gmail.com','er29@gmail.com','er30@gmail.com'].indexOf(String(email||'').trim().toLowerCase())>=0;
 }
+function noticeReadKey(){
+  var email=String(session&&session.user&&session.user.email||'').trim().toLowerCase();
+  return 'schedul-er-notice-read:'+String(activeClass||'')+':'+email;
+}
+function getReadNoticeIds(){
+  try{var value=JSON.parse(localStorage.getItem(noticeReadKey())||'[]');return Array.isArray(value)?value.map(String):[];}
+  catch(e){return [];}
+}
+function updateNoticeUnread(notices){
+  var bar=$('noticeUnread'),label=$('noticeUnreadText'),button=$('noticeMarkRead');
+  if(!bar||!session||!activeClass){if(bar)bar.hidden=true;return;}
+  var read=getReadNoticeIds(),unread=(notices||[]).filter(function(n){return read.indexOf(String(n.id))<0;});
+  bar.hidden=false;
+  bar.classList.toggle('is-clear',unread.length===0);
+  label.textContent=unread.length?unread.length+' unread notice'+(unread.length===1?'':'s'):'You’re all caught up';
+  button.hidden=unread.length===0;
+  button.onclick=function(){
+    try{localStorage.setItem(noticeReadKey(),JSON.stringify((notices||[]).map(function(n){return String(n.id)})));}
+    catch(e){toast('Could not save read status on this device.');return;}
+    updateNoticeUnread(notices);
+  };
+}
 function fetchNotices(){
   var list=$('noticeList');
   if(!sb||!activeClass){list.textContent='Sign in with a valid class account to view notices.';return Promise.resolve();}
   return sb.from('notices').select('*').eq('class_id',activeClass).order('created_at',{ascending:false}).limit(100).then(function(res){
     if(res.error){list.textContent='Could not load notices: '+res.error.message;return;}
     var notices=res.data||[];
+    updateNoticeUnread(notices);
     if(!notices.length){list.replaceChildren(h('p',{class:'empty',text:'No notices posted yet.'}));return;}
     var ids=notices.map(function(n){return n.id});
     return Promise.all([
