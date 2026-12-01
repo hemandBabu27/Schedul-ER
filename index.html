@@ -1404,16 +1404,16 @@ function updateAdminFreePeriodCount(){
   var el=$('freePeriodAdminCount');if(!el)return;
   if(!canWrite||!activeClass||!sb){el.hidden=true;return;}
   var request=++freePeriodCountRequest;
-  el.textContent='Marked free periods — loading counts…';el.hidden=false;
-  sb.rpc('get_admin_free_period_counts').then(function(res){
+  el.textContent='Checking common free last periods…';el.hidden=false;
+  sb.rpc('get_common_free_last_hour_days').then(function(res){
     if(request!==freePeriodCountRequest)return;
     if(res.error)throw res.error;
-    var counts={'23':0,'24':0,'25':0,'26':0};
-    (res.data||[]).forEach(function(row){counts[String(row.class_id)]=Number(row.free_count)||0;});
-    el.textContent=['23','24','25','26'].map(function(id){return classLabel(id)+': '+counts[id]+' / 35';}).join('   ·   ');
+    var days=(res.data||[]).map(function(row){return timetableDays[Number(row.day_index)]||'';}).filter(Boolean);
+    var unique=days.filter(function(day,index){return days.indexOf(day)===index;});
+    el.textContent='Common free last-hour days (Period 6 or 7): '+(unique.length?unique.map(function(day){return ({Monday:'Mon',Tuesday:'Tue',Wednesday:'Wed',Thursday:'Thu',Friday:'Fri'})[day]||day;}).join(', '):'None');
   }).catch(function(err){
     if(request!==freePeriodCountRequest)return;
-    el.textContent='Could not load all-class free-period counts: '+(err.message||'Check timetable permissions.');
+    el.textContent='Could not check common free last-hour days: '+(err.message||'Check timetable permissions.');
   });
 }
 function openCourseDetails(key){
