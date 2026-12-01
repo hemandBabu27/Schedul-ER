@@ -85,16 +85,6 @@ with check (
   and lower(coalesce(auth.jwt() ->> 'email','')) in ('er27@gmail.com','er28@gmail.com','er29@gmail.com','er30@gmail.com')
 );
 
-do $$
-begin
-  if not exists (
-    select 1 from pg_publication_tables
-    where pubname = 'supabase_realtime'
-      and schemaname = 'public'
-      and tablename = 'class_timetable'
-  ) then
-    alter publication supabase_realtime add table public.class_timetable;
-  end if;
-end $$;
+-- Realtime publication is optional; the timetable works without it.
 
 notify pgrst, 'reload schema';
