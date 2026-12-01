@@ -26,6 +26,14 @@ create table if not exists public.notice_poll_votes (
   constraint notice_poll_one_vote_per_user unique (notice_id, user_email)
 );
 
+-- Reapply this constraint explicitly so existing installations also gain support
+-- for 0–10 linear scales and 10-star polls (11 possible choices).
+alter table public.notice_poll_votes
+  drop constraint if exists notice_poll_votes_option_index_check;
+alter table public.notice_poll_votes
+  add constraint notice_poll_votes_option_index_check
+  check (option_index >= 0 and option_index <= 10);
+
 alter table public.notice_likes enable row level security;
 alter table public.notice_poll_votes enable row level security;
 
