@@ -1268,10 +1268,14 @@ function startRealtime(){
   noticeChannel=sb.channel('notices-changes-class-'+activeClass)
     .on('postgres_changes',{event:'*',schema:'public',table:'notices'},function(){fetchNotices()})
     .subscribe();
+  timetableChannel=sb.channel('timetable-changes-class-'+activeClass)
+    .on('postgres_changes',{event:'*',schema:'public',table:'class_timetable',filter:'class_id=eq.'+activeClass},function(){fetchTimetable()})
+    .subscribe();
 }
 function stopRealtime(){
   if(channel&&sb)sb.removeChannel(channel);channel=null;
   if(noticeChannel&&sb)sb.removeChannel(noticeChannel);noticeChannel=null;
+  if(timetableChannel&&sb)sb.removeChannel(timetableChannel);timetableChannel=null;
 }
 
 function openAuth(){setAuthMode('signin');$('authOverlay').hidden=false;try{$('aEmail').value=localStorage.getItem('schedul-er-last-email')||''}catch(ignore){}$('aEmail').focus()}
