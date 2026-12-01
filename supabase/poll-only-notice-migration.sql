@@ -29,7 +29,7 @@ alter table public.notices
     or
     (
       poll_question is not null
-      and char_length(trim(poll_question)) between 1 and 160
+      and char_length(trim(poll_question)) between 1 and 180
       and poll_options is not null
       and jsonb_typeof(poll_options) = 'array'
       and jsonb_array_length(poll_options) between 2 and 11
