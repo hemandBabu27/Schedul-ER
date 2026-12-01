@@ -1395,9 +1395,8 @@ var activeCourseKey=null;
 function updateAdminFreePeriodCount(){
   var el=$('freePeriodAdminCount');if(!el)return;
   if(!canWrite||!activeClass){el.hidden=true;return;}
-  var occupied=Object.keys(timetableValues).filter(function(k){var x=timetableValues[k];return x&&String(x.subject||'').trim().length>0;}).length;
-  var free=Math.max(0,35-occupied);
-  el.textContent='Free periods in '+classLabel(activeClass)+' timetable: '+free+' / 35';
+  var free=Object.keys(timetableValues).filter(function(k){var x=timetableValues[k];return x&&String(x.subject||'').trim().toLowerCase()==='free';}).length;
+  el.textContent='Marked free in '+classLabel(activeClass)+': '+free+' / 35 periods';
   el.hidden=false;
 }
 function openCourseDetails(key){
@@ -1434,7 +1433,7 @@ function renderTimetable(){
     body.append(row);
   });
   table.append(body);host.replaceChildren(table);$('timetableSave').hidden=true;
-  $('timetableInfo').textContent=canWrite?'Select any period to add or edit its course, faculty, venue and legend details.':'Select any period to view course and faculty details.';
+  $('timetableInfo').textContent=canWrite?'Admin: enter exactly “Free” in the subject field for every free period. Select a period to add or edit course and faculty details.':'Select any period to view course and faculty details.';
   updateAdminFreePeriodCount();
 }
 $('timetableGrid').addEventListener('click',function(event){
