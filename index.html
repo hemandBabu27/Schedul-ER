@@ -1706,8 +1706,10 @@ function setSession(s){
   var identityChanged=nextUserId!==lastSessionUserId||nextClass!==activeClass;
   session=s;db=sb;lastSessionUserId=nextUserId;
   activeCalendar=nextEmail;activeClass=nextClass;
+  if(identityChanged)timetableValues={};
   canWrite=!!(s&&activeClass&&isAdminEmail(activeCalendar));
   canPostNotice=!!(s&&activeClass);
+  updateAdminFreePeriodCount();
   $('loginBtn').hidden=!!s;
   $('calendarInfo').textContent=s?(activeClass?classLabel(activeClass)+' calendar — '+(canWrite?'administrator access':'read-only student access')+'.':'This account is not assigned to a supported class.'):'Sign in with your TKMCE class account to view your class calendar and post notices.';
   $('noticeHead').textContent=activeClass?classLabel(activeClass)+' noticeboard':'Class noticeboard';
