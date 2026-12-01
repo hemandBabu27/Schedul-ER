@@ -327,6 +327,7 @@ h1 span{font-weight:400;color:var(--ink-2)}
     <button class="btn" id="jumpCalendarBtn" type="button">Go</button>
   </div>
   <div class="note" id="calendarInfo">Sign in with a shared team email to open its calendar. Each email has its own calendar.</div>
+  <div class="note" id="freePeriodAdminCount" hidden aria-live="polite"></div>
   <div class="note" id="note" role="status" hidden></div>
 
   <div class="layout">
@@ -1391,6 +1392,14 @@ var timetableValues={};
 var timetableSemester="";
 var timetableDays=['Monday','Tuesday','Wednesday','Thursday','Friday'];
 var activeCourseKey=null;
+function updateAdminFreePeriodCount(){
+  var el=$('freePeriodAdminCount');if(!el)return;
+  if(!canWrite||!activeClass){el.hidden=true;return;}
+  var occupied=Object.keys(timetableValues).filter(function(k){var x=timetableValues[k];return x&&String(x.subject||'').trim().length>0;}).length;
+  var free=Math.max(0,35-occupied);
+  el.textContent='Free periods in '+classLabel(activeClass)+' timetable: '+free+' / 35';
+  el.hidden=false;
+}
 function openCourseDetails(key){
   activeCourseKey=key;var item=timetableValues[key]||{};
   $('courseSubject').value=item.subject||'';$('courseCode').value=item.course_code||'';
@@ -1399,13 +1408,14 @@ function openCourseDetails(key){
   $('courseDetailTitle').textContent=timetableDays[Number(key.split(':')[0])]+' · Period '+key.split(':')[1];
   ['courseSubject','courseCode','courseFaculty','courseDesignation','courseRoom','courseLegend'].forEach(function(id){$(id).disabled=!canWrite;});
   $('courseDetailSave').hidden=!canWrite;$('courseDetailErr').textContent='';$('courseDetailOverlay').hidden=false;
+   if(canWrite)setTimeout(function(){$('courseSubject').focus();},0);
 }
 function closeCourseDetails(){$('courseDetailOverlay').hidden=true;activeCourseKey=null;}
 $('courseDetailSave').addEventListener('click',function(){
   if(!canWrite||!sb||!activeClass||!activeCourseKey)return;
   var key=activeCourseKey,parts=key.split(':'),row={class_id:activeClass,day_index:Number(parts[0]),period_index:Number(parts[1]),subject:$('courseSubject').value.trim()||null,course_code:$('courseCode').value.trim()||null,faculty_name:$('courseFaculty').value.trim()||null,faculty_designation:$('courseDesignation').value.trim()||null,room:$('courseRoom').value.trim()||null,legend:$('courseLegend').value.trim()||null};
   var btn=this;btn.disabled=true;btn.textContent='Saving…';$('courseDetailErr').textContent='';
-  sb.from('class_timetable').upsert(row,{onConflict:'class_id,day_index,period_index'}).then(function(res){if(res.error)throw res.error;timetableValues[key]=row;renderTimetable();closeCourseDetails();toast('Course details saved.');})
+  sb.from('class_timetable').upsert(row,{onConflict:'class_id,day_index,period_index'}).then(function(res){if(res.error)throw res.error;timetableValues[key]=row;renderTimetable();updateAdminFreePeriodCount();closeCourseDetails();toast('Course details saved.');})
   .catch(function(err){$('courseDetailErr').textContent='Save failed: '+(err.message||'Check timetable migration and permissions.');})
   .then(function(){btn.disabled=false;btn.textContent='Save details';});
 });
@@ -1420,12 +1430,19 @@ function renderTimetable(){
   var body=h('tbody');
   timetableDays.forEach(function(day,d){var row=h('tr');row.append(h('th',{scope:'row',text:day}));
     for(let p=1;p<=7;p++){let key=d+':'+p,item=timetableValues[key]||{},subject=item.subject||'',cell=h('td',{class:'course-cell'});
-      cell.append(h('button',{type:'button',text:subject||'—',title:canWrite?'Add or edit this period':'View course details','aria-label':day+' period '+p+': '+(subject||'empty'),onclick:function(){openCourseDetails(key)}}));row.append(cell);}
+      cell.append(h('button',{type:'button',text:subject||(canWrite?'Add course':'—'),title:canWrite?'Add or edit this period':'View course details','aria-label':day+' period '+p+': '+(subject||'empty'),'data-course-key':key}));row.append(cell);}
     body.append(row);
   });
   table.append(body);host.replaceChildren(table);$('timetableSave').hidden=true;
   $('timetableInfo').textContent=canWrite?'Select any period to add or edit its course, faculty, venue and legend details.':'Select any period to view course and faculty details.';
+  updateAdminFreePeriodCount();
 }
+$('timetableGrid').addEventListener('click',function(event){
+  var target=event.target.closest('[data-course-key]');
+  if(!target)return;
+  event.preventDefault();
+  openCourseDetails(target.getAttribute('data-course-key'));
+});
 function fetchTimetable(){
   var host=$('timetableGrid');if(!sb||!activeClass){host.textContent='Sign in to view the class timetable.';$('timetableSave').hidden=true;return Promise.resolve();}
   host.textContent='Loading timetable…';
