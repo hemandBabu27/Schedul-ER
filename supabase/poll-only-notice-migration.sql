@@ -15,15 +15,23 @@ alter table public.notices
   add constraint notices_body_check
     check (body is null or char_length(trim(body)) between 1 and 2000);
 
--- Require each post to contain a normal notice or a valid poll.
+-- A normal notice may contain a message with an optional title.
+-- A poll stores its question/options separately and does not need title/body.
 alter table public.notices drop constraint if exists notices_notice_or_poll_check;
 alter table public.notices
   add constraint notices_notice_or_poll_check
   check (
-    (title is not null and body is not null)
+    (
+      body is not null
+      and char_length(trim(body)) between 1 and 2000
+      and (title is null or char_length(trim(title)) between 1 and 120)
+    )
     or
-    (poll_question is not null and char_length(trim(poll_question)) between 1 and 160
+    (
+      poll_question is not null
+      and char_length(trim(poll_question)) between 1 and 160
       and poll_options is not null
       and jsonb_typeof(poll_options) = 'array'
-      and jsonb_array_length(poll_options) between 2 and 4)
+      and jsonb_array_length(poll_options) between 2 and 11
+    )
   );
