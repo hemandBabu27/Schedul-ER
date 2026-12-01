@@ -15,7 +15,6 @@ create table if not exists public.class_timetable (
   primary key (class_id, day_index, period_index)
 );
 
--- Add course metadata columns to existing timetable installations too.
 alter table public.class_timetable
   add column if not exists course_code text,
   add column if not exists faculty_name text,
@@ -24,7 +23,6 @@ alter table public.class_timetable
   add column if not exists legend text;
 
 alter table public.class_timetable enable row level security;
-
 grant select on public.class_timetable to authenticated;
 grant insert, update, delete on public.class_timetable to authenticated;
 
@@ -38,8 +36,7 @@ create policy "class admins can insert timetable"
 on public.class_timetable for insert to authenticated
 with check (
   class_id = public.schedul_er_class_for_email(auth.jwt() ->> 'email')
-  and lower(coalesce(auth.jwt() ->> 'email','')) in
-    ('er27@gmail.com','er28@gmail.com','er29@gmail.com','er30@gmail.com')
+  and lower(coalesce(auth.jwt() ->> 'email','')) in ('er27@gmail.com','er28@gmail.com','er29@gmail.com','er30@gmail.com')
 );
 
 drop policy if exists "class admins can update timetable" on public.class_timetable;
@@ -47,13 +44,11 @@ create policy "class admins can update timetable"
 on public.class_timetable for update to authenticated
 using (
   class_id = public.schedul_er_class_for_email(auth.jwt() ->> 'email')
-  and lower(coalesce(auth.jwt() ->> 'email','')) in
-    ('er27@gmail.com','er28@gmail.com','er29@gmail.com','er30@gmail.com')
+  and lower(coalesce(auth.jwt() ->> 'email','')) in ('er27@gmail.com','er28@gmail.com','er29@gmail.com','er30@gmail.com')
 )
 with check (
   class_id = public.schedul_er_class_for_email(auth.jwt() ->> 'email')
-  and lower(coalesce(auth.jwt() ->> 'email','')) in
-    ('er27@gmail.com','er28@gmail.com','er29@gmail.com','er30@gmail.com')
+  and lower(coalesce(auth.jwt() ->> 'email','')) in ('er27@gmail.com','er28@gmail.com','er29@gmail.com','er30@gmail.com')
 );
 
 drop policy if exists "class admins can delete timetable" on public.class_timetable;
@@ -61,34 +56,17 @@ create policy "class admins can delete timetable"
 on public.class_timetable for delete to authenticated
 using (
   class_id = public.schedul_er_class_for_email(auth.jwt() ->> 'email')
-  and lower(coalesce(auth.jwt() ->> 'email','')) in
-    ('er27@gmail.com','er28@gmail.com','er29@gmail.com','er30@gmail.com')
+  and lower(coalesce(auth.jwt() ->> 'email','')) in ('er27@gmail.com','er28@gmail.com','er29@gmail.com','er30@gmail.com')
 );
 
--- Store the semester label separately for each class timetable.
 create table if not exists public.class_timetable_settings (
   class_id text primary key check (class_id in ('23','24','25','26')),
-  semester text check (semester is null or semester ~ '^S[1-8]
-do $$
-begin
-  if not exists (
-    select 1 from pg_publication_tables
-    where pubname = 'supabase_realtime'
-      and schemaname = 'public'
-      and tablename = 'class_timetable'
-  ) then
-    alter publication supabase_realtime add table public.class_timetable;
-  end if;
-end $$;
-
-notify pgrst, 'reload schema';
-),
+  semester text check (semester is null or semester ~ '^S[1-8]$'),
   updated_at timestamptz not null default now()
 );
 
 alter table public.class_timetable_settings enable row level security;
-grant select on public.class_timetable_settings to authenticated;
-grant insert, update on public.class_timetable_settings to authenticated;
+grant select, insert, update on public.class_timetable_settings to authenticated;
 
 drop policy if exists "class members can view timetable settings" on public.class_timetable_settings;
 create policy "class members can view timetable settings"
@@ -100,16 +78,13 @@ create policy "class admins can manage timetable settings"
 on public.class_timetable_settings for all to authenticated
 using (
   class_id = public.schedul_er_class_for_email(auth.jwt() ->> 'email')
-  and lower(coalesce(auth.jwt() ->> 'email','')) in
-    ('er27@gmail.com','er28@gmail.com','er29@gmail.com','er30@gmail.com')
+  and lower(coalesce(auth.jwt() ->> 'email','')) in ('er27@gmail.com','er28@gmail.com','er29@gmail.com','er30@gmail.com')
 )
 with check (
   class_id = public.schedul_er_class_for_email(auth.jwt() ->> 'email')
-  and lower(coalesce(auth.jwt() ->> 'email','')) in
-    ('er27@gmail.com','er28@gmail.com','er29@gmail.com','er30@gmail.com')
+  and lower(coalesce(auth.jwt() ->> 'email','')) in ('er27@gmail.com','er28@gmail.com','er29@gmail.com','er30@gmail.com')
 );
 
--- Enable live refresh for class members when a timetable is changed.
 do $$
 begin
   if not exists (
