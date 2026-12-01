@@ -20,7 +20,7 @@ create table if not exists public.notice_poll_votes (
   notice_id bigint not null references public.notices(id) on delete cascade,
   class_id text not null check (class_id in ('23','24','25','26')),
   user_email text not null,
-  option_index integer not null check (option_index >= 0 and option_index <= 3),
+  option_index integer not null check (option_index >= 0 and option_index <= 10),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint notice_poll_one_vote_per_user unique (notice_id, user_email)
