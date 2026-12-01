@@ -149,9 +149,10 @@ h1 span{font-weight:400;color:var(--ink-2)}
 .timetable-grid td.course-cell{padding:5px;background:#fff}
 .timetable-grid td.course-cell button{width:100%;min-height:66px;aspect-ratio:1/1;border:1px solid var(--line);background:#f5f5f7;border-radius:7px;padding:6px;color:var(--ink);font:inherit;cursor:pointer;overflow-wrap:anywhere;white-space:normal}
 .timetable-grid td.course-cell button:hover{background:#eaf3ff;border-color:#b8d8ff}
-.timetable-semester{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-right:auto;min-width:0}
-.timetable-semester input{width:76px;border:1px solid var(--line);border-radius:8px;background:#f5f5f7;padding:7px 9px;font:inherit;color:var(--ink);text-align:center}
-.timetable-semester input:disabled{border-color:transparent;background:transparent;padding-left:0;font-size:20px;font-weight:700}
+.timetable-semester{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-right:auto;min-width:0}
+.timetable-semester input{width:54px;border:1px solid var(--line);border-radius:8px;background:#f5f5f7;padding:7px 5px;font:inherit;color:var(--ink);text-align:center}
+.timetable-semester input:disabled{border-color:transparent;background:transparent;padding-left:0;font-size:20px;font-weight:700;cursor:default}
+.timetable-semester h2{margin:0}
 .timetable-head{gap:18px}
 .timetable-head h2{white-space:nowrap}
 .timetable-grid td.course-cell button:focus-visible{outline:2px solid var(--accent)}
@@ -409,7 +410,7 @@ h1 span{font-weight:400;color:var(--ink-2)}
   </header>
   <div class="notice-page-content">
     <section class="timetable-section" aria-labelledby="timetableHead">
-      <div class="timetable-head"><div class="timetable-semester"><label for="timetableSemester">Semester</label><input id="timetableSemester" type="text" maxlength="12" placeholder="S6" aria-label="Semester" disabled><h2 id="timetableHead">Timetable</h2><button class="btn" id="timetableSemesterSave" type="button" hidden>Save</button></div><div class="timetable-actions"><button class="btn primary" id="timetableSave" type="button" hidden>Save timetable</button></div></div>
+      <div class="timetable-head"><div class="timetable-semester"><input id="timetableSemester" type="text" maxlength="12" placeholder="S6" aria-label="Semester name (admin editable)" title="Semester name — editable by class admin" disabled><h2 id="timetableHead">Timetable</h2><button class="btn" id="timetableSemesterSave" type="button" hidden>Save</button></div><div class="timetable-actions"><button class="btn primary" id="timetableSave" type="button" hidden>Save timetable</button></div></div>
       <div class="timetable-scroll"><div id="timetableGrid"><p class="empty">Sign in to view the class timetable.</p></div></div>
       <p class="timetable-note" id="timetableInfo">Five weekdays · Seven periods per day.</p>
     </section>
