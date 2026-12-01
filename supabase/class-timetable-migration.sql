@@ -6,9 +6,22 @@ create table if not exists public.class_timetable (
   day_index smallint not null check (day_index between 0 and 4),
   period_index smallint not null check (period_index between 1 and 7),
   subject text,
+  course_code text,
+  faculty_name text,
+  faculty_designation text,
+  room text,
+  legend text,
   updated_at timestamptz not null default now(),
   primary key (class_id, day_index, period_index)
 );
+
+-- Add course metadata columns to existing timetable installations too.
+alter table public.class_timetable
+  add column if not exists course_code text,
+  add column if not exists faculty_name text,
+  add column if not exists faculty_designation text,
+  add column if not exists room text,
+  add column if not exists legend text;
 
 alter table public.class_timetable enable row level security;
 
