@@ -161,8 +161,10 @@ h1 span{font-weight:400;color:var(--ink-2)}
 .course-detail-grid label{display:grid;gap:5px;font-size:13px;color:var(--ink-2)}
 .course-detail-grid input,.course-detail-grid textarea{width:100%;border:1px solid #e5e5ea;border-radius:10px;padding:10px 12px;background:#f5f5f7;color:var(--ink);font:inherit}
 .course-detail-grid textarea{min-height:72px;resize:vertical}
-.calendar-jump{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.calendar-jump{display:flex;align-items:center;column-gap:12px;row-gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.calendar-jump label{margin-right:7px}
 .calendar-jump select{border:1px solid var(--line);border-radius:10px;background:#f5f5f7;color:var(--ink);padding:8px 10px;font:inherit}
+.calendar-jump+.note{margin-top:12px}
 
 .timetable-note{font-size:13px;color:var(--ink-2);margin:8px 0 0}
 .timetable-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -1307,12 +1309,16 @@ function readCachedEvents(){
   try{var saved=JSON.parse(localStorage.getItem(eventCacheKey())||'[]');return Array.isArray(saved)?saved:[];}
   catch(e){return [];}
 }
+function hasCachedEvents(){
+  try{return localStorage.getItem(eventCacheKey())!==null;}
+  catch(e){return false;}
+}
 function fetchAll(){
   if(!sb)return Promise.resolve();
   if(!activeClass){events=[];loaded=true;showNote('Sign in with a valid class email to view this calendar.');render();return Promise.resolve();}
   var cached=readCachedEvents();
   if(!loaded&&cached.length){events=cached;loaded=true;render();}
-  return sb.from(TABLE).select('id,title,date,time,notes,color,category,created_at,updated_at').eq('class_id',activeClass).order('date',{ascending:true}).then(function(res){
+  return sb.from(TABLE).select('id,title,date,time,notes,color,category,created_at,updated_at').eq('class_id',activeClass).then(function(res){
     if(res.error){if(!loaded)showNote("Couldn't load events. Check your connection and try again.");return;}
     events=(res.data||[]).map(function(v){
       return {id:String(v.id),title:String(v.title||'').slice(0,120),date:String(v.date||'').slice(0,10),
@@ -1703,8 +1709,9 @@ function setSession(s){
     $('authOverlay').hidden=true;
     if(activeClass){
       if(identityChanged||!loaded){
-        events=readCachedEvents();loaded=events.length>0;render();
-        showNote(loaded?'Refreshing '+classLabel(activeClass)+' calendar…':'Loading '+classLabel(activeClass)+'…');
+        events=readCachedEvents();loaded=hasCachedEvents();render();
+        // Show cached events immediately; refresh quietly in the background.
+        showNote(loaded?'':'Loading '+classLabel(activeClass)+'…');
         startRealtime();fetchAll();fetchNotices();fetchTimetable();
       }
     }else{
