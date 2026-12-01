@@ -136,7 +136,7 @@ h1 span{font-weight:400;color:var(--ink-2)}
 .notice-form select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:38px;background-color:#f5f5f7;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%236e6e73' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center}
 .notice-form select:focus,.notice-form input:focus,.notice-form textarea:focus{outline:2px solid rgba(0,122,255,.2);border-color:#9ac5ff}
 #noticeTextFields{display:grid;gap:10px}
-#noticeTextFields[hidden],#noticePollFields[hidden],#pollChoiceFields[hidden],#pollStarFields[hidden],#pollScaleFields[hidden],#pollEmojiFields[hidden]{display:none!important}
+
 #noticePollFields{display:grid;gap:11px}
 #pollChoiceFields{display:grid;gap:8px}
 .notice-form textarea{min-height:54px;resize:vertical}
@@ -324,7 +324,6 @@ h1 span{font-weight:400;color:var(--ink-2)}
           <option value="choice">Multiple choice</option>
           <option value="stars">Star rating</option>
           <option value="scale">Linear scale</option>
-          <option value="emoji">Emoji rating</option>
         </select>
         <div id="pollChoiceFields">
           <input class="poll-option-input" type="text" maxlength="100" placeholder="Option 1">
@@ -340,10 +339,6 @@ h1 span{font-weight:400;color:var(--ink-2)}
           <label for="pollScaleMin">Scale range</label>
           <div class="two"><input id="pollScaleMin" type="number" value="1" min="0" max="10" aria-label="Scale minimum"><input id="pollScaleMax" type="number" value="5" min="1" max="10" aria-label="Scale maximum"></div>
           <div class="two"><input id="pollScaleMinLabel" type="text" maxlength="40" placeholder="Low label (optional)"><input id="pollScaleMaxLabel" type="text" maxlength="40" placeholder="High label (optional)"></div>
-        </div>
-        <div id="pollEmojiFields" hidden>
-          <label for="pollEmojiSet">Emoji set</label>
-          <select id="pollEmojiSet"><option value="mood">😞  🙁  😐  🙂  😍</option><option value="agreement">👎  🙁  😐  🙂  👍</option><option value="fire">💩  😕  😐  🔥  🚀</option></select>
         </div>
       </div>
       <div><button class="btn primary" id="noticePost" type="submit">Post notice</button></div>
@@ -1421,7 +1416,6 @@ function syncPollTypeFields(){
   $('pollChoiceFields').hidden=type!=='choice';
   $('pollStarFields').hidden=type!=='stars';
   $('pollScaleFields').hidden=type!=='scale';
-  $('pollEmojiFields').hidden=type!=='emoji';
 }
 function buildPollOptions(){
   var type=$('pollType').value;
@@ -1434,8 +1428,7 @@ function buildPollOptions(){
     var low=$('pollScaleMinLabel').value.trim(),high=$('pollScaleMaxLabel').value.trim();
     if(low)opts[0]+=' · '+low;if(high)opts[opts.length-1]+=' · '+high;return opts;
   }
-  var sets={mood:['😞','🙁','😐','🙂','😍'],agreement:['👎','🙁','😐','🙂','👍'],fire:['💩','😕','😐','🔥','🚀']};
-  return sets[$('pollEmojiSet').value]||sets.mood;
+  throw new Error('Choose a supported poll format.');
 }
 function syncNoticePollMode(){
   var pollOn=$('noticePollOn').checked;
