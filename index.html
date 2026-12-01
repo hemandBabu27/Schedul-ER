@@ -1295,19 +1295,26 @@ if('serviceWorker' in navigator){
 }
 refreshPushStatus();
 
+function eventCacheKey(){return 'schedul-er-calendar-cache:'+String(activeClass||'');}
+function readCachedEvents(){
+  try{var saved=JSON.parse(localStorage.getItem(eventCacheKey())||'[]');return Array.isArray(saved)?saved:[];}
+  catch(e){return [];}
+}
 function fetchAll(){
   if(!sb)return Promise.resolve();
   if(!activeClass){events=[];loaded=true;showNote('Sign in with a valid class email to view this calendar.');render();return Promise.resolve();}
-  return sb.from(TABLE).select('*').eq('class_id',activeClass).order('date',{ascending:true}).then(function(res){
-    if(res.error){if(!loaded)showNote("Couldn't load events. Check your connection and try again.");return}
-    var previousEvents=events.slice();
-    events=res.data.map(function(v){
+  var cached=readCachedEvents();
+  if(!loaded&&cached.length){events=cached;loaded=true;render();}
+  return sb.from(TABLE).select('id,title,date,time,notes,color,category,created_at,updated_at').eq('class_id',activeClass).order('date',{ascending:true}).then(function(res){
+    if(res.error){if(!loaded)showNote("Couldn't load events. Check your connection and try again.");return;}
+    events=(res.data||[]).map(function(v){
       return {id:String(v.id),title:String(v.title||'').slice(0,120),date:String(v.date||'').slice(0,10),
         time:/^\d{2}:\d{2}/.test(v.time||'')?String(v.time).slice(0,5):'',notes:String(v.notes||''),
         color:normalizeColor(v.color),category:String(v.category||'Custom'),createdAt:String(v.created_at||''),updatedAt:String(v.updated_at||'')};
     }).filter(function(e){return e.title&&/^\d{4}-\d{2}-\d{2}$/.test(e.date)});
+    try{localStorage.setItem(eventCacheKey(),JSON.stringify(events));}catch(ignore){}
     loaded=true;showNote('');scanEventNotifications(events,!notificationBaseline);render();
-  });
+  }).catch(function(err){console.warn('Calendar refresh failed:',err);if(!loaded)showNote("Couldn't load events. Check your connection and try again.");});
 }
 
 function saveEvent(id,data){
@@ -1639,44 +1646,49 @@ $('noticeForm').addEventListener('submit',function(e){
     if(!$('noticeErr').textContent)$('noticeErr').textContent='Post failed: '+(err&&err.message?err.message:'Check your connection and Supabase permissions.');
   }).then(function(){btn.disabled=false;});
 });
+var lastSessionUserId=null;
 function setSession(s){
-  session=s;db=sb;
-  activeCalendar=s&&s.user&&s.user.email?String(s.user.email).trim().toLowerCase():'';
-  activeClass=s?classForEmail(activeCalendar):null;
+  var nextUserId=s&&s.user&&s.user.id?String(s.user.id):null;
+  var nextEmail=s&&s.user&&s.user.email?String(s.user.email).trim().toLowerCase():'';
+  var nextClass=s?classForEmail(nextEmail):null;
+  var identityChanged=nextUserId!==lastSessionUserId||nextClass!==activeClass;
+  session=s;db=sb;lastSessionUserId=nextUserId;
+  activeCalendar=nextEmail;activeClass=nextClass;
   canWrite=!!(s&&activeClass&&isAdminEmail(activeCalendar));
   canPostNotice=!!(s&&activeClass);
   $('loginBtn').hidden=!!s;
   $('calendarInfo').textContent=s?(activeClass?classLabel(activeClass)+' calendar — '+(canWrite?'administrator access':'read-only student access')+'.':'This account is not assigned to a supported class.'):'Sign in with your TKMCE class account to view your class calendar and post notices.';
   $('noticeHead').textContent=activeClass?classLabel(activeClass)+' noticeboard':'Class noticeboard';
   $('noticeInfo').textContent=activeClass?classLabel(activeClass)+' notices are visible only to signed-in members of this class.':'Sign in with your TKMCE class account to view and post notices.';
-  $('noticeForm').hidden=!canPostNotice;
-  $('outBtn').hidden=!s;
-  $('bulkBtn').hidden=!canWrite;
-  $('addBtn').hidden=!canWrite;
-  $('profileBtn').hidden=!s;
-  $('monthlyReportToggle').hidden=!s;
-  if(!s){$('monthlyReportPanel').hidden=true;$('monthlyReportToggle').setAttribute('aria-expanded','false')}
+  $('noticeForm').hidden=!canPostNotice;$('outBtn').hidden=!s;
+  $('bulkBtn').hidden=!canWrite;$('addBtn').hidden=!canWrite;$('profileBtn').hidden=!s;$('monthlyReportToggle').hidden=!s;
+  if(!s){$('monthlyReportPanel').hidden=true;$('monthlyReportToggle').setAttribute('aria-expanded','false');}
   if(s){
     var profileName=String((s.user.user_metadata&&s.user.user_metadata.full_name)||s.user.email||'U').trim();
-    var initial=Array.from(profileName)[0]||'U';
-    $('profileBtn').textContent=initial.toUpperCase();
+    var initial=Array.from(profileName)[0]||'U';$('profileBtn').textContent=initial.toUpperCase();
     var avatarColors={'23':'#16856b','24':'#2864c7','25':'#8052b8','26':'#a45b18'};
-    $('profileBtn').style.backgroundColor=canWrite?'#dc2626':(avatarColors[activeClass]||'#526477');
-    $('profileBtn').style.color='#fff';
+    $('profileBtn').style.backgroundColor=canWrite?'#dc2626':(avatarColors[activeClass]||'#526477');$('profileBtn').style.color='#fff';
     $('profileBtn').setAttribute('aria-label',(canWrite?'Administrator':'Student')+' profile for '+profileName);
   }
   $('editLoginBtn').hidden=canWrite;
   if(s){
     $('authOverlay').hidden=true;
-    if(activeClass){showNote('Loading '+classLabel(activeClass)+'…');startRealtime();fetchAll();fetchNotices();fetchTimetable();}
-    else {stopRealtime();events=[];loaded=true;showNote('This email is not assigned to a class.');render();$('noticeList').textContent='No class access for this account.';$('timetableGrid').textContent='No class access for this account.';$('timetableSave').hidden=true;}
+    if(activeClass){
+      if(identityChanged||!loaded){
+        events=readCachedEvents();loaded=events.length>0;render();
+        showNote(loaded?'Refreshing '+classLabel(activeClass)+' calendar…':'Loading '+classLabel(activeClass)+'…');
+        startRealtime();fetchAll();fetchNotices();fetchTimetable();
+      }
+    }else{
+      stopRealtime();events=[];loaded=true;showNote('This email is not assigned to a class.');render();
+      $('noticeList').textContent='No class access for this account.';$('timetableGrid').textContent='No class access for this account.';$('timetableSave').hidden=true;
+    }
   }else{
     stopRealtime();$('authOverlay').hidden=true;
     if(!$('overlay').hidden)closeForm();
     events=[];loaded=true;render();fetchNotices();
   }
-  render();
-  refreshPushStatus();
+  render();refreshPushStatus();
 }
 
 var authMode='signin';
@@ -1765,8 +1777,20 @@ if(!window.supabase){
   try{
     sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
     countRegisteredUsers();
-    sb.auth.onAuthStateChange(function(ev,s){setTimeout(function(){setSession(s)},0)});
-    sb.auth.getSession().then(function(res){setSession(res.data.session)}).catch(function(){setSession(null)});
+    var authReady=false;
+    sb.auth.onAuthStateChange(function(ev,s){
+      if(ev==='SIGNED_OUT'){authReady=true;setSession(null);return;}
+      if(s){authReady=true;setSession(s);return;}
+      if(ev==='INITIAL_SESSION'&&!authReady){authReady=true;setSession(null);}
+    });
+    sb.auth.getSession().then(function(res){
+      if(res.error)throw res.error;
+      authReady=true;
+      if(res.data.session||!session)setSession(res.data.session);
+    }).catch(function(err){
+      console.warn('Session restore temporarily unavailable:',err);
+      if(!session)showNote('Reconnecting to your saved session…');
+    });
   }catch(err){
     showNote('Supabase settings look invalid. Check this project’s URL and publishable key.');
   }
@@ -1778,13 +1802,9 @@ if(!window.supabase){
 (function(){
   var splash=document.getElementById('splashScreen');
   if(!splash)return;
-  var started=Date.now();
   function finish(){
-    var wait=Math.max(0,6400-(Date.now()-started));
-    window.setTimeout(function(){
-      splash.classList.add('is-hidden');
-      window.setTimeout(function(){splash.remove();},500);
-    },wait);
+    splash.classList.add('is-hidden');
+    window.setTimeout(function(){splash.remove();},250);
   }
   if(document.readyState==='complete')finish();
   else window.addEventListener('load',finish,{once:true});
