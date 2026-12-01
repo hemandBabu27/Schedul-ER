@@ -144,6 +144,19 @@ h1 span{font-weight:400;color:var(--ink-2)}
 .timetable-grid td:first-child{background:#f8f8fa;font-weight:700}
 .timetable-grid input{width:100%;min-width:0;border:1px solid #e5e5ea;border-radius:7px;background:#f5f5f7;padding:8px 5px;text-align:center;font:inherit;color:var(--ink)}
 .timetable-grid input:disabled{border-color:transparent;background:transparent;color:var(--ink);opacity:1}
+.timetable-grid td.course-cell{cursor:pointer;background:#fff}
+.timetable-grid td.course-cell:hover{background:#f0f6ff}
+.timetable-grid td.course-cell button{width:100%;min-height:38px;border:0;background:transparent;border-radius:6px;padding:5px;color:var(--ink);font:inherit;cursor:pointer}
+.timetable-grid td.course-cell button:focus-visible{outline:2px solid var(--accent)}
+.course-detail{width:min(520px,calc(100vw - 28px))}
+.course-detail h3{margin:0 0 12px;font-size:20px}
+.course-detail-grid{display:grid;gap:10px}
+.course-detail-grid label{display:grid;gap:5px;font-size:13px;color:var(--ink-2)}
+.course-detail-grid input,.course-detail-grid textarea{width:100%;border:1px solid #e5e5ea;border-radius:10px;padding:10px 12px;background:#f5f5f7;color:var(--ink);font:inherit}
+.course-detail-grid textarea{min-height:72px;resize:vertical}
+.calendar-jump{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.calendar-jump select{border:1px solid var(--line);border-radius:10px;background:#f5f5f7;color:var(--ink);padding:8px 10px;font:inherit}
+
 .timetable-note{font-size:13px;color:var(--ink-2);margin:8px 0 0}
 .timetable-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
@@ -297,6 +310,12 @@ h1 span{font-weight:400;color:var(--ink-2)}
     <button class="btn" id="copyMonthlyReport" type="button">Copy report</button>
   </section>
 
+  <div class="calendar-jump" aria-label="Jump to a month">
+    <label class="sub" for="jumpYear">Go to</label>
+    <select id="jumpYear" aria-label="Year"></select>
+    <select id="jumpMonth" aria-label="Month"></select>
+    <button class="btn" id="jumpCalendarBtn" type="button">Go</button>
+  </div>
   <div class="note" id="calendarInfo">Sign in with a shared team email to open its calendar. Each email has its own calendar.</div>
   <div class="note" id="note" role="status" hidden></div>
 
@@ -388,6 +407,21 @@ h1 span{font-weight:400;color:var(--ink-2)}
   </div>
 </main>
 
+<div class="overlay" id="courseDetailOverlay" hidden>
+  <section class="sheet course-detail" role="dialog" aria-modal="true" aria-labelledby="courseDetailTitle">
+    <div class="sheet-head"><h3 id="courseDetailTitle">Course details</h3><button class="close-pop" type="button" data-close="courseDetailOverlay" aria-label="Close">×</button></div>
+    <div class="course-detail-grid">
+      <label>Course / subject<input id="courseSubject" maxlength="80" disabled></label>
+      <label>Course code<input id="courseCode" maxlength="40" placeholder="e.g. 24ERE..."></label>
+      <label>Faculty name<input id="courseFaculty" maxlength="100" placeholder="Faculty name"></label>
+      <label>Designation / department<input id="courseDesignation" maxlength="120" placeholder="Assistant Professor · E&R"></label>
+      <label>Room / venue<input id="courseRoom" maxlength="80" placeholder="Room / lab"></label>
+      <label>Legend / notes<textarea id="courseLegend" maxlength="500" placeholder="Course abbreviation, lab/theory, or other details"></textarea></label>
+    </div>
+    <div class="err" id="courseDetailErr"></div>
+    <div class="actions"><button class="btn" type="button" data-close="courseDetailOverlay">Close</button><button class="btn primary" id="courseDetailSave" type="button" hidden>Save details</button></div>
+  </section>
+</div>
 <div class="overlay" id="bulkOverlay" hidden>
   <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="bulkTitle">
     <div class="sheet-head"><h3 id="bulkTitle">Bulk delete events</h3><button class="close-pop" type="button" data-close="bulkOverlay" aria-label="Close">×</button></div>
