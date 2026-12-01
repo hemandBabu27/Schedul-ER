@@ -146,7 +146,14 @@ h1 span{font-weight:400;color:var(--ink-2)}
 .timetable-grid input:disabled{border-color:transparent;background:transparent;color:var(--ink);opacity:1}
 .timetable-grid td.course-cell{cursor:pointer;background:#fff}
 .timetable-grid td.course-cell:hover{background:#f0f6ff}
-.timetable-grid td.course-cell button{width:100%;min-height:38px;border:0;background:transparent;border-radius:6px;padding:5px;color:var(--ink);font:inherit;cursor:pointer}
+.timetable-grid td.course-cell{padding:5px;background:#fff}
+.timetable-grid td.course-cell button{width:100%;min-height:66px;aspect-ratio:1/1;border:1px solid var(--line);background:#f5f5f7;border-radius:7px;padding:6px;color:var(--ink);font:inherit;cursor:pointer;overflow-wrap:anywhere;white-space:normal}
+.timetable-grid td.course-cell button:hover{background:#eaf3ff;border-color:#b8d8ff}
+.timetable-semester{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-right:auto;min-width:0}
+.timetable-semester input{width:76px;border:1px solid var(--line);border-radius:8px;background:#f5f5f7;padding:7px 9px;font:inherit;color:var(--ink);text-align:center}
+.timetable-semester input:disabled{border-color:transparent;background:transparent;padding-left:0;font-size:20px;font-weight:700}
+.timetable-head{gap:18px}
+.timetable-head h2{white-space:nowrap}
 .timetable-grid td.course-cell button:focus-visible{outline:2px solid var(--accent)}
 .course-detail{width:min(520px,calc(100vw - 28px))}
 .course-detail h3{margin:0 0 12px;font-size:20px}
@@ -400,7 +407,7 @@ h1 span{font-weight:400;color:var(--ink-2)}
   </header>
   <div class="notice-page-content">
     <section class="timetable-section" aria-labelledby="timetableHead">
-      <div class="timetable-head"><h2 id="timetableHead">Five-day timetable</h2><div class="timetable-actions"><button class="btn primary" id="timetableSave" type="button" hidden>Save timetable</button></div></div>
+      <div class="timetable-head"><div class="timetable-semester"><label for="timetableSemester">Semester</label><input id="timetableSemester" type="text" maxlength="12" placeholder="S6" aria-label="Semester" disabled><h2 id="timetableHead">Timetable</h2><button class="btn" id="timetableSemesterSave" type="button" hidden>Save</button></div><div class="timetable-actions"><button class="btn primary" id="timetableSave" type="button" hidden>Save timetable</button></div></div>
       <div class="timetable-scroll"><div id="timetableGrid"><p class="empty">Sign in to view the class timetable.</p></div></div>
       <p class="timetable-note" id="timetableInfo">Five weekdays · Seven periods per day.</p>
     </section>
@@ -1374,6 +1381,7 @@ function isAdminEmail(email){
   return ['er27@gmail.com','er28@gmail.com','er29@gmail.com','er30@gmail.com'].indexOf(String(email||'').trim().toLowerCase())>=0;
 }
 var timetableValues={};
+var timetableSemester="";
 var timetableDays=['Monday','Tuesday','Wednesday','Thursday','Friday'];
 var activeCourseKey=null;
 function openCourseDetails(key){
@@ -1396,6 +1404,10 @@ $('courseDetailSave').addEventListener('click',function(){
 });
 function renderTimetable(){
   var host=$('timetableGrid');if(!host)return;
+  $('timetableSemester').value=timetableSemester||"";
+  $('timetableSemester').disabled=!canWrite;
+  $('timetableSemesterSave').hidden=!canWrite;
+  $('timetableHead').textContent=timetableSemester?timetableSemester+' Timetable':'Timetable';
   var table=h('table',{class:'timetable-grid'}),head=h('tr');head.append(h('th',{text:'Day'}));
   for(var p=1;p<=7;p++)head.append(h('th',{text:'Period '+p}));table.append(h('thead',{},head));
   var body=h('tbody');
@@ -1410,11 +1422,27 @@ function renderTimetable(){
 function fetchTimetable(){
   var host=$('timetableGrid');if(!sb||!activeClass){host.textContent='Sign in to view the class timetable.';$('timetableSave').hidden=true;return Promise.resolve();}
   host.textContent='Loading timetable…';
-  return sb.from('class_timetable').select('day_index,period_index,subject,course_code,faculty_name,faculty_designation,room,legend').eq('class_id',activeClass).then(function(res){
-    if(res.error){host.textContent='Timetable setup required. Ask an administrator to apply the latest timetable SQL migration.';$('timetableInfo').textContent=res.error.message;return;}
-    timetableValues={};(res.data||[]).forEach(function(x){timetableValues[Number(x.day_index)+':'+Number(x.period_index)]=x;});renderTimetable();
+  return Promise.all([
+    sb.from('class_timetable').select('day_index,period_index,subject,course_code,faculty_name,faculty_designation,room,legend').eq('class_id',activeClass),
+    sb.from('class_timetable_settings').select('semester').eq('class_id',activeClass).maybeSingle()
+  ]).then(function(results){
+    var res=results[0],settings=results[1];
+    if(res.error||settings.error){var err=res.error||settings.error;host.textContent='Timetable setup required. Ask an administrator to apply the latest timetable SQL migration.';$('timetableInfo').textContent=err.message;return;}
+    timetableValues={};(res.data||[]).forEach(function(x){timetableValues[Number(x.day_index)+':'+Number(x.period_index)]=x;});
+    timetableSemester=String(settings.data&&settings.data.semester||"");renderTimetable();
   }).catch(function(err){host.textContent='Could not load timetable: '+(err.message||'Check connection.');});
 }
+$('timetableSemesterSave').addEventListener('click',function(){
+  if(!canWrite||!sb||!activeClass)return;
+  var value=$('timetableSemester').value.trim().toUpperCase();
+  if(value&&!/^S[1-8]$/.test(value)){toast('Enter a semester like S6.');return;}
+  var btn=this;btn.disabled=true;
+  sb.from('class_timetable_settings').upsert({class_id:activeClass,semester:value||null},{onConflict:'class_id'}).then(function(res){
+    if(res.error)throw res.error;
+    timetableSemester=value;$('timetableHead').textContent=value?value+' Timetable':'Timetable';toast('Semester saved.');
+  }).catch(function(err){toast('Could not save semester: '+(err.message||'apply the timetable migration'));})
+    .then(function(){btn.disabled=false;});
+});
 function noticeReadKey(){
   var email=String(session&&session.user&&session.user.email||'').trim().toLowerCase();
   return 'schedul-er-notice-read:'+String(activeClass||'')+':'+email;
