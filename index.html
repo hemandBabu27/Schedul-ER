@@ -147,7 +147,11 @@ h1 span{font-weight:400;color:var(--ink-2)}
 .timetable-grid td.course-cell{cursor:pointer;background:#fff}
 .timetable-grid td.course-cell:hover{background:#f0f6ff}
 .timetable-grid td.course-cell{padding:5px;background:#fff}
-.timetable-grid td.course-cell button{width:100%;min-height:66px;aspect-ratio:1/1;border:1px solid var(--line);background:#f5f5f7;border-radius:7px;padding:6px;color:var(--ink);font:inherit;cursor:pointer;overflow-wrap:anywhere;white-space:normal}
+.timetable-grid td.timetable-inline-entry{width:100%;min-width:72px;box-sizing:border-box;border:1px solid var(--line);border-radius:7px;background:#f5f5f7;color:var(--ink);padding:9px 6px;text-align:center;font:inherit;font-size:12px;outline:none}
+.timetable-inline-entry:focus{border-color:var(--accent);background:#fff;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 14%,transparent)}
+.timetable-inline-entry.save-error{border-color:#dc2626;background:#fff7f7}
+.timetable-details-btn{display:block;margin:4px auto 0;border:0;background:transparent;color:var(--muted);font-size:10px;padding:2px 5px;cursor:pointer}
+.course-cell button{width:100%;min-height:66px;aspect-ratio:1/1;border:1px solid var(--line);background:#f5f5f7;border-radius:7px;padding:6px;color:var(--ink);font:inherit;cursor:pointer;overflow-wrap:anywhere;white-space:normal}
 .timetable-grid td.course-cell button:hover{background:#eaf3ff;border-color:#b8d8ff}
 .timetable-semester{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-right:auto;min-width:0}
 .timetable-semester input{width:54px;border:1px solid var(--line);border-radius:8px;background:#f5f5f7;padding:7px 5px;font:inherit;color:var(--ink);text-align:center}
@@ -1429,13 +1433,46 @@ function renderTimetable(){
   var body=h('tbody');
   timetableDays.forEach(function(day,d){var row=h('tr');row.append(h('th',{scope:'row',text:day}));
     for(let p=1;p<=7;p++){let key=d+':'+p,item=timetableValues[key]||{},subject=item.subject||'',cell=h('td',{class:'course-cell'});
-      cell.append(h('button',{type:'button',text:subject||(canWrite?'Add course':'—'),title:canWrite?'Add or edit this period':'View course details','aria-label':day+' period '+p+': '+(subject||'empty'),'data-course-key':key}));row.append(cell);}
+      if(canWrite){
+        var entry=h('input',{type:'text',class:'timetable-inline-entry',maxlength:'80',placeholder:'Subject / Free','aria-label':day+' period '+p+' subject','data-inline-course-key':key});
+        entry.value=subject;
+        var details=h('button',{type:'button',class:'timetable-details-btn',text:'Details',title:'Edit faculty, course code, venue and legend','data-course-key':key});
+        cell.append(entry,details);
+      }else{
+        cell.append(h('button',{type:'button',text:subject||'—',title:'View course details','aria-label':day+' period '+p+': '+(subject||'empty'),'data-course-key':key}));
+      }
+      row.append(cell);
+    }
     body.append(row);
   });
   table.append(body);host.replaceChildren(table);$('timetableSave').hidden=true;
   $('timetableInfo').textContent=canWrite?'Admin: enter exactly “Free” in the subject field for every free period. Select a period to add or edit course and faculty details.':'Select any period to view course and faculty details.';
   updateAdminFreePeriodCount();
 }
+function saveInlineTimetableSubject(input){
+  var key=input.getAttribute('data-inline-course-key');
+  if(!canWrite||!sb||!activeClass||!key||input.dataset.saving==='1')return;
+  var value=input.value.trim(),previous=timetableValues[key]||{};
+  if(value===String(previous.subject||''))return;
+  var parts=key.split(':'),row={class_id:activeClass,day_index:Number(parts[0]),period_index:Number(parts[1]),subject:value||null,course_code:previous.course_code||null,faculty_name:previous.faculty_name||null,faculty_designation:previous.faculty_designation||null,room:previous.room||null,legend:previous.legend||null};
+  input.dataset.saving='1';input.disabled=true;$('timetableInfo').textContent='Saving '+timetableDays[Number(parts[0])]+' · Period '+parts[1]+'…';
+  sb.from('class_timetable').upsert(row,{onConflict:'class_id,day_index,period_index'}).then(function(res){
+    if(res.error)throw res.error;
+    timetableValues[key]=row;input.classList.remove('save-error');updateAdminFreePeriodCount();
+    $('timetableInfo').textContent='Saved. Enter “Free” in a subject field to mark that period as free.';
+  }).catch(function(err){
+    input.classList.add('save-error');$('timetableInfo').textContent='Could not save this period: '+(err.message||'Check database permissions.');
+  }).then(function(){input.dataset.saving='0';input.disabled=false;});
+}
+$('timetableGrid').addEventListener('focusout',function(event){
+  var input=event.target.closest('[data-inline-course-key]');
+  if(input)saveInlineTimetableSubject(input);
+});
+$('timetableGrid').addEventListener('keydown',function(event){
+  var input=event.target.closest('[data-inline-course-key]');
+  if(!input)return;
+  if(event.key==='Enter'){event.preventDefault();input.blur();}
+});
 $('timetableGrid').addEventListener('click',function(event){
   var target=event.target.closest('[data-course-key]');
   if(!target)return;
