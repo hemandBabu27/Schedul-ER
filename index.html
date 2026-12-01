@@ -147,10 +147,11 @@ h1 span{font-weight:400;color:var(--ink-2)}
 .timetable-grid td.course-cell{cursor:pointer;background:#fff}
 .timetable-grid td.course-cell:hover{background:#f0f6ff}
 .timetable-grid td.course-cell{padding:5px;background:#fff}
-.timetable-grid .timetable-inline-entry{display:block;width:100%;min-width:72px;min-height:66px;aspect-ratio:1/1;box-sizing:border-box;border:1px solid var(--line);border-radius:7px;background:#f5f5f7;color:var(--ink);padding:8px 5px;text-align:center;font:inherit;font-size:15px;font-weight:500;outline:none}
-.timetable-grid .timetable-inline-entry::placeholder{font-size:12px;font-weight:400;color:#777}
-.timetable-grid thead th{font-size:14px;font-weight:700}
+.timetable-grid .timetable-inline-entry{display:block;width:100%;min-width:72px;min-height:66px;aspect-ratio:1/1;box-sizing:border-box;border:1px solid var(--line);border-radius:7px;color:var(--ink);padding:8px 5px;text-align:center;font:inherit;font-size:13px;font-weight:600;outline:none}
+.timetable-grid .timetable-inline-entry::placeholder{font-size:11px;font-weight:400;color:#666}
+.timetable-grid thead th{font-size:13px;font-weight:700}
 .timetable-grid tbody th{font-size:13px;font-weight:700}
+.timetable-grid td.course-cell button{font-size:13px;font-weight:600}
 .timetable-inline-entry:focus{border-color:var(--accent);background:#fff;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 14%,transparent)}
 .timetable-inline-entry.save-error{border-color:#dc2626;background:#fff7f7}
 .course-cell button{width:100%;min-height:66px;aspect-ratio:1/1;border:1px solid var(--line);background:#f5f5f7;border-radius:7px;padding:6px;color:var(--ink);font:inherit;cursor:pointer;overflow-wrap:anywhere;white-space:normal}
@@ -1434,6 +1435,26 @@ $('courseDetailSave').addEventListener('click',function(){
   .catch(function(err){$('courseDetailErr').textContent='Save failed: '+(err.message||'Check timetable migration and permissions.');})
   .then(function(){btn.disabled=false;btn.textContent='Save details';});
 });
+function timetableSubjectStyle(subject){
+  var value=String(subject||'').trim().toLowerCase();
+  if(!value)return {background:'#f5f5f7',border:'#d9dce2'};
+  if(value==='free')return {background:'#e8f5e9',border:'#a5d6a7'};
+  var palette=[
+    ['#e8f0fe','#b7ccf7'],['#fce8e6','#f2b8b5'],['#e6f4ea','#b7dfc2'],
+    ['#fef7e0','#f2dfa0'],['#f3e8fd','#d8bdf2'],['#e0f2f1','#a9d8d2'],
+    ['#fff0e1','#f2c9a2'],['#fce4ec','#efb4c8'],['#e8eaf6','#c2c8e5'],
+    ['#f1f8e9','#c5d9a8']
+  ];
+  var hash=0;
+  for(var i=0;i<value.length;i++)hash=(hash*31+value.charCodeAt(i))>>>0;
+  var color=palette[hash%palette.length];
+  return {background:color[0],border:color[1]};
+}
+function applyTimetableSubjectStyle(el,subject){
+  var color=timetableSubjectStyle(subject);
+  el.style.backgroundColor=color.background;
+  el.style.borderColor=color.border;
+}
 function renderTimetable(){
   var host=$('timetableGrid');if(!host)return;
   $('timetableSemester').value=timetableSemester||"";
@@ -1448,9 +1469,13 @@ function renderTimetable(){
       if(canWrite){
         var entry=h('input',{type:'text',class:'timetable-inline-entry',maxlength:'80',placeholder:'Enter subject / Free','aria-label':day+' period '+p+' subject','data-inline-course-key':key});
         entry.value=subject;
+        applyTimetableSubjectStyle(entry,subject);
+        entry.addEventListener('input',function(){applyTimetableSubjectStyle(entry,entry.value);});
         cell.append(entry);
       }else{
-        cell.append(h('button',{type:'button',text:subject||'—',title:'View course details','aria-label':day+' period '+p+': '+(subject||'empty'),'data-course-key':key}));
+        var view=h('button',{type:'button',text:subject||'—',title:'View course details','aria-label':day+' period '+p+': '+(subject||'empty'),'data-course-key':key});
+        applyTimetableSubjectStyle(view,subject);
+        cell.append(view);
       }
       row.append(cell);
     }
