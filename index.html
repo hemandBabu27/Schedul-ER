@@ -1398,12 +1398,22 @@ var timetableValues={};
 var timetableSemester="";
 var timetableDays=['Monday','Tuesday','Wednesday','Thursday','Friday'];
 var activeCourseKey=null;
+var freePeriodCountRequest=0;
 function updateAdminFreePeriodCount(){
   var el=$('freePeriodAdminCount');if(!el)return;
-  if(!canWrite||!activeClass){el.hidden=true;return;}
-  var free=Object.keys(timetableValues).filter(function(k){var x=timetableValues[k];return x&&String(x.subject||'').trim().toLowerCase()==='free';}).length;
-  el.textContent='Marked free in '+classLabel(activeClass)+': '+free+' / 35 periods';
-  el.hidden=false;
+  if(!canWrite||!activeClass||!sb){el.hidden=true;return;}
+  var request=++freePeriodCountRequest;
+  el.textContent='Marked free periods — loading counts…';el.hidden=false;
+  sb.rpc('get_admin_free_period_counts').then(function(res){
+    if(request!==freePeriodCountRequest)return;
+    if(res.error)throw res.error;
+    var counts={'23':0,'24':0,'25':0,'26':0};
+    (res.data||[]).forEach(function(row){counts[String(row.class_id)]=Number(row.free_count)||0;});
+    el.textContent=['23','24','25','26'].map(function(id){return classLabel(id)+': '+counts[id]+' / 35';}).join('   ·   ');
+  }).catch(function(err){
+    if(request!==freePeriodCountRequest)return;
+    el.textContent='Could not load all-class free-period counts: '+(err.message||'Check timetable permissions.');
+  });
 }
 function openCourseDetails(key){
   activeCourseKey=key;var item=timetableValues[key]||{};
