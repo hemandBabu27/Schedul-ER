@@ -296,6 +296,7 @@ h1 span{font-weight:400;color:var(--ink-2)}
 <body>
 
 <div class="splash-screen" id="splashScreen" role="status" aria-label="Loading Schedul-ER"><div class="splash-card"><img class="splash-logo" src="/logo.gif" alt="Schedul-ER"><div class="splash-tagline">A Lostrep Initiative</div></div></div>
+<script>window.__schedulERSplashStartedAt=Date.now();</script>
 
 <div class="wrap" id="wrap">
   
@@ -1938,12 +1939,19 @@ if(!window.supabase){
 (function(){
   var splash=document.getElementById('splashScreen');
   if(!splash)return;
+  var minimumDisplayMs=6400;
+  var startedAt=window.__schedulERSplashStartedAt||Date.now();
+  var loadFinished=document.readyState==='complete';
   function finish(){
-    splash.classList.add('is-hidden');
-    window.setTimeout(function(){splash.remove();},250);
+    if(!loadFinished)return;
+    var remaining=Math.max(0,minimumDisplayMs-(Date.now()-startedAt));
+    window.setTimeout(function(){
+      splash.classList.add('is-hidden');
+      window.setTimeout(function(){splash.remove();},450);
+    },remaining);
   }
-  if(document.readyState==='complete')finish();
-  else window.addEventListener('load',finish,{once:true});
+  if(!loadFinished)window.addEventListener('load',function(){loadFinished=true;finish();},{once:true});
+  finish();
 })();
 </script>
 </body>
