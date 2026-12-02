@@ -1513,8 +1513,14 @@ function timetableSubjectStyle(subject){
 }
 function applyTimetableSubjectStyle(el,subject){
   var color=timetableSubjectStyle(subject);
-  el.style.backgroundColor=color.background;
-  el.style.borderColor=color.border;
+  /* Force the subject colour on both editable inputs and student buttons;
+     important inline declarations prevent generic input/button theme rules
+     from washing out or replacing the timetable palette. */
+  el.style.setProperty('background-color',color.background,'important');
+  el.style.setProperty('border-color','#ffffff','important');
+  el.style.setProperty('color','#ffffff','important');
+  el.style.setProperty('opacity','1','important');
+  el.style.setProperty('-webkit-text-fill-color','#ffffff','important');
 }
 function renderTimetable(){
   var host=$('timetableGrid');if(!host)return;
