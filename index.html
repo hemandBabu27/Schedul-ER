@@ -1497,19 +1497,22 @@ $('courseDetailSave').addEventListener('click',function(){
   .then(function(){btn.disabled=false;btn.textContent='Save details';});
 });
 function timetableSubjectStyle(subject){
-  var value=String(subject||'').trim().toLowerCase();
+  var value=String(subject||'').trim().toLowerCase().replace(/\\s+/g,' ');
   if(!value)return {background:'#9ca3af',border:'#fff'};
   if(value==='free')return {background:'#16803c',border:'#fff'};
-  var palette=[
-    ['#0057FF','#fff'],['#F0003C','#fff'],['#00A84F','#fff'],
-    ['#FF8A00','#fff'],['#8A2BE2','#fff'],['#00A6B8','#fff'],
-    ['#F04400','#fff'],['#D5008F','#fff'],['#4935D4','#fff'],
-    ['#6B9F00','#fff'],['#D62976','#fff'],['#007FAD','#fff']
-  ];
-  var hash=0;
-  for(var i=0;i<value.length;i++)hash=(hash*31+value.charCodeAt(i))>>>0;
-  var color=palette[hash%palette.length];
-  return {background:color[0],border:'#fff'};
+  /* Derive a vivid colour from the complete course name instead of picking
+     from a short palette. This keeps identical course names consistent while
+     avoiding the repeated colours caused by a small palette. */
+  var hash=2166136261;
+  for(var i=0;i<value.length;i++){
+    hash^=value.charCodeAt(i);
+    hash=Math.imul(hash,16777619);
+  }
+  var unsigned=hash>>>0;
+  var hue=(unsigned/4294967296)*360;
+  var saturation=84+((unsigned>>>8)%9);
+  var lightness=40+((unsigned>>>16)%8);
+  return {background:'hsl('+hue.toFixed(2)+' '+saturation+'% '+lightness+'%)',border:'#fff'};
 }
 function applyTimetableSubjectStyle(el,subject){
   var color=timetableSubjectStyle(subject);
