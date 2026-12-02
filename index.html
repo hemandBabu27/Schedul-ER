@@ -1574,8 +1574,16 @@ $('unmergePeriodsBtn').addEventListener('click',function(){mergeOrUnmergePeriods
 function fetchTimetable(){
   var host=$('timetableGrid');if(!sb||!activeClass){host.textContent='Sign in to view the class timetable.';$('timetableSave').hidden=true;return Promise.resolve();}
   host.textContent='Loading timetable…';
+  var timetableQuery=sb.from('class_timetable').select('day_index,period_index,subject,course_code,faculty_name,faculty_designation,room,legend,period_span').eq('class_id',activeClass)
+    .then(function(res){
+      // Keep the normal timetable usable until the optional merge migration is applied.
+      if(res.error&&/period_span|column .* does not exist|schema cache/i.test(res.error.message||'')){
+        return sb.from('class_timetable').select('day_index,period_index,subject,course_code,faculty_name,faculty_designation,room,legend').eq('class_id',activeClass);
+      }
+      return res;
+    });
   return Promise.all([
-    sb.from('class_timetable').select('day_index,period_index,subject,course_code,faculty_name,faculty_designation,room,legend,period_span').eq('class_id',activeClass),
+    timetableQuery,
     sb.from('class_timetable_settings').select('semester').eq('class_id',activeClass).maybeSingle()
   ]).then(function(results){
     var res=results[0],settings=results[1];
