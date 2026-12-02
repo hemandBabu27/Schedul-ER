@@ -297,6 +297,37 @@ h1 span{font-weight:400;color:var(--ink-2)}
 .report-category{display:flex;width:100%;justify-content:flex-start;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 4px;background:transparent;font-size:13px}
 .report-category:hover{background:color-mix(in srgb,var(--category-color) 7%,white)}
 .report-category:before{flex:none}
+
+/* Timetable readability and consistent rectangular period blocks */
+.timetable-grid{font-size:16px}
+.timetable-grid th,.timetable-grid td{padding:5px}
+.timetable-grid .timetable-inline-entry,
+.timetable-grid td.course-cell button{
+  width:100%;
+  height:84px;
+  min-height:84px;
+  aspect-ratio:auto;
+  box-sizing:border-box;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:8px;
+  font-size:16px;
+  line-height:1.25;
+  font-weight:800;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.timetable-grid td.merged-course-cell .timetable-inline-entry,
+.timetable-grid td.merged-course-cell button{
+  width:100%;
+  height:84px;
+  min-height:84px;
+  aspect-ratio:auto;
+}
+.timetable-grid tbody tr{height:94px}
+.timetable-grid thead th,.timetable-grid tbody th{font-size:15px}
+.timetable-grid .timetable-inline-entry::placeholder{font-size:13px}
 </style>
 </head>
 <body>
@@ -1470,10 +1501,10 @@ function timetableSubjectStyle(subject){
   if(!value)return {background:'#9ca3af',border:'#fff'};
   if(value==='free')return {background:'#16803c',border:'#fff'};
   var palette=[
-    ['#2563eb','#fff'],['#dc2626','#fff'],['#15803d','#fff'],
-    ['#b45309','#fff'],['#7e22ce','#fff'],['#0f766e','#fff'],
-    ['#c2410c','#fff'],['#be185d','#fff'],['#4338ca','#fff'],
-    ['#4d7c0f','#fff']
+    ['#0057FF','#fff'],['#F0003C','#fff'],['#00A84F','#fff'],
+    ['#FF8A00','#fff'],['#8A2BE2','#fff'],['#00A6B8','#fff'],
+    ['#F04400','#fff'],['#D5008F','#fff'],['#4935D4','#fff'],
+    ['#6B9F00','#fff'],['#D62976','#fff'],['#007FAD','#fff']
   ];
   var hash=0;
   for(var i=0;i<value.length;i++)hash=(hash*31+value.charCodeAt(i))>>>0;
