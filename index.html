@@ -1249,6 +1249,10 @@ function openNoticePage(){
   $('noticePage').hidden=false;
   document.body.classList.add('notice-page-open');
   $('noticePage').scrollTop=0;
+  // Refresh notices whenever the board is opened so the initial signed-out
+  // placeholder cannot remain visible after a session has been restored.
+  if(session&&activeClass)fetchNotices();
+  else if(!session)$('noticeList').textContent='Sign in to view class notices.';
   $('noticeBackBtn').focus();
 }
 function closeNoticePage(){
