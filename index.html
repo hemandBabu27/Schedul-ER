@@ -1459,7 +1459,7 @@ function openCourseDetails(key){
 function closeCourseDetails(){$('courseDetailOverlay').hidden=true;activeCourseKey=null;}
 $('courseDetailSave').addEventListener('click',function(){
   if(!canWrite||!sb||!activeClass||!activeCourseKey)return;
-  var key=activeCourseKey,parts=key.split(':'),row={class_id:activeClass,day_index:Number(parts[0]),period_index:Number(parts[1]),subject:$('courseSubject').value.trim()||null,course_code:$('courseCode').value.trim()||null,faculty_name:$('courseFaculty').value.trim()||null,faculty_designation:$('courseDesignation').value.trim()||null,room:$('courseRoom').value.trim()||null,legend:$('courseLegend').value.trim()||null};
+  var key=activeCourseKey,parts=key.split(':'),previous=timetableValues[key]||{},row={class_id:activeClass,day_index:Number(parts[0]),period_index:Number(parts[1]),subject:$('courseSubject').value.trim()||null,course_code:$('courseCode').value.trim()||null,faculty_name:$('courseFaculty').value.trim()||null,faculty_designation:$('courseDesignation').value.trim()||null,room:$('courseRoom').value.trim()||null,legend:$('courseLegend').value.trim()||null,period_span:Math.max(1,Number(previous.period_span)||1)};
   var btn=this;btn.disabled=true;btn.textContent='Saving…';$('courseDetailErr').textContent='';
   sb.from('class_timetable').upsert(row,{onConflict:'class_id,day_index,period_index'}).then(function(res){if(res.error)throw res.error;timetableValues[key]=row;renderTimetable();updateAdminFreePeriodCount();closeCourseDetails();toast('Course details saved.');})
   .catch(function(err){$('courseDetailErr').textContent='Save failed: '+(err.message||'Check timetable migration and permissions.');})
