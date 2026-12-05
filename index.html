@@ -853,7 +853,7 @@ function openForm(id,dateKey){
   $('fEndDate').value=dateKey||selected;
   $('fRangeTime').value=ev?ev.time:'';
   $('singleDateRow').hidden=false;$('rangeDateRow').hidden=true;$('rangeHint').hidden=true;$('rangeTimeRow').hidden=true;
-  $('fRangeMode').disabled=ro||!!ev;
+  $('fRangeMode').disabled=ro;
   setErr('');disarm();
   [fTitle,fDate,fTime,fNotes,$('fCategory'),$('fCustomCategory'),$('fStartDate'),$('fEndDate'),$('fRangeTime'),$('fColor')].forEach(function(el){el.disabled=ro});
   saveBtn.hidden=ro;saveBtn.textContent=ev?'Save':'Add';
@@ -925,7 +925,7 @@ $('form').addEventListener('submit',function(e){
     createdAt:existing&&existing.createdAt?existing.createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
   var wasEdit=!!existing, id=editingId;
   saveBtn.disabled=true;setErr('');
-  withRetry(function(){return range&&!wasEdit?saveEventSeries(start,end,data):saveEvent(wasEdit?id:null,data)})
+  withRetry(function(){return range?saveEventSeries(start,end,data,wasEdit?id:null):saveEvent(wasEdit?id:null,data)})
     .then(function(){
       closeForm();toast(wasEdit?'Event updated':range?'Events added for date range':'Event added');
       var d=parseKey(start);view=new Date(d.getFullYear(),d.getMonth(),1);selected=start;render();
@@ -1406,12 +1406,23 @@ function saveEvent(id,data){
     return fetchAll();
   });
 }
-function saveEventSeries(start,end,data){
+function saveEventSeries(start,end,data,existingId){
   if(!canWrite||!sb)return Promise.reject({code:'invalid_argument'});
   var rows=[], cursor=parseKey(start), last=parseKey(end), stamp=new Date().toISOString();
   while(cursor<=last){
     rows.push({class_id:activeClass,title:data.title,date:key(cursor),time:data.time,notes:data.notes,color:data.color,category:data.category||'Custom',updated_at:stamp});
     cursor.setDate(cursor.getDate()+1);
+  }
+  if(existingId){
+    // Reuse the existing event for the first date so converting an event
+    // into a series does not create a duplicate on the start date.
+    var first=rows.shift();
+    return sb.from(TABLE).update(first).eq('id',existingId).eq('class_id',activeClass).select('id')
+      .then(unwrap).then(function(res){
+        if(!res.data||!res.data.length)throw {code:'invalid_argument',message:'The original event could not be updated.'};
+        if(!rows.length)return fetchAll();
+        return sb.from(TABLE).insert(rows).then(unwrap).then(fetchAll);
+      });
   }
   return sb.from(TABLE).insert(rows).then(unwrap).then(fetchAll);
 }
