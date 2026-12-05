@@ -853,7 +853,7 @@ function openForm(id,dateKey){
   $('fEndDate').value=dateKey||selected;
   $('fRangeTime').value=ev?ev.time:'';
   $('singleDateRow').hidden=false;$('rangeDateRow').hidden=true;$('rangeHint').hidden=true;$('rangeTimeRow').hidden=true;
-  $('fRangeMode').disabled=ro;
+  $('fRangeMode').disabled=ro||!!ev;
   setErr('');disarm();
   [fTitle,fDate,fTime,fNotes,$('fCategory'),$('fCustomCategory'),$('fStartDate'),$('fEndDate'),$('fRangeTime'),$('fColor')].forEach(function(el){el.disabled=ro});
   saveBtn.hidden=ro;saveBtn.textContent=ev?'Save':'Add';
