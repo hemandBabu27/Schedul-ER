@@ -951,7 +951,7 @@ $('fRangeMode').addEventListener('change',function(){
   $('rangeDateRow').hidden=!on;
   $('rangeHint').hidden=!on;
   $('rangeTimeRow').hidden=!on;
-  if(on){$('fStartDate').value=fDate.value||selected;$('fEndDate').value=fDate.value||selected;$fTime.value='';}
+  if(on){$('fStartDate').value=fDate.value||selected;$('fEndDate').value=fDate.value||selected;fTime.value='';}
   else fTime.value=$('fRangeTime').value;
 });
 $('editLoginBtn').addEventListener('click',function(){closeForm();openAuth()});
