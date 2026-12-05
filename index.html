@@ -1918,7 +1918,7 @@ function setSession(s){
     if(!$('overlay').hidden)closeForm();
     events=[];loaded=true;render();fetchNotices();
   }
-  render();refreshPushStatus();
+  render();if(identityChanged||!s)refreshPushStatus();
 }
 
 var authMode='signin';
@@ -2007,19 +2007,17 @@ if(!window.supabase){
   try{
     sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
     countRegisteredUsers();
-    var authReady=false;
+    // Supabase emits INITIAL_SESSION after reading the persisted browser session.
+    // Use this single source of truth; a parallel getSession() call caused duplicate
+    // initialization and could race with SIGNED_IN / TOKEN_REFRESHED events.
     sb.auth.onAuthStateChange(function(ev,s){
-      if(ev==='SIGNED_OUT'){authReady=true;setSession(null);return;}
-      if(s){authReady=true;setSession(s);return;}
-      if(ev==='INITIAL_SESSION'&&!authReady){authReady=true;setSession(null);}
-    });
-    sb.auth.getSession().then(function(res){
-      if(res.error)throw res.error;
-      authReady=true;
-      if(res.data.session||!session)setSession(res.data.session);
-    }).catch(function(err){
-      console.warn('Session restore temporarily unavailable:',err);
-      if(!session)showNote('Reconnecting to your saved session…');
+      if(ev==='INITIAL_SESSION'||ev==='SIGNED_IN'||ev==='TOKEN_REFRESHED'||ev==='USER_UPDATED'){
+        setSession(s||null);
+        return;
+      }
+      if(ev==='SIGNED_OUT'){
+        setSession(null);
+      }
     });
   }catch(err){
     showNote('Supabase settings look invalid. Check this project’s URL and publishable key.');
@@ -2032,19 +2030,12 @@ if(!window.supabase){
 (function(){
   var splash=document.getElementById('splashScreen');
   if(!splash)return;
-  var minimumDisplayMs=6400;
-  var startedAt=window.__schedulERSplashStartedAt||Date.now();
-  var loadFinished=document.readyState==='complete';
-  function finish(){
-    if(!loadFinished)return;
-    var remaining=Math.max(0,minimumDisplayMs-(Date.now()-startedAt));
-    window.setTimeout(function(){
-      splash.classList.add('is-hidden');
-      window.setTimeout(function(){splash.remove();},450);
-    },remaining);
-  }
-  if(!loadFinished)window.addEventListener('load',function(){loadFinished=true;finish();},{once:true});
-  finish();
+  // Never wait for remote fonts, images, or the window load event to reveal the app.
+  // Keep only a very brief visual transition; data and session sync happen behind it.
+  window.setTimeout(function(){
+    splash.classList.add('is-hidden');
+    window.setTimeout(function(){splash.remove();},180);
+  },120);
 })();
 </script>
 </body>
