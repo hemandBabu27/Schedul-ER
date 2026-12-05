@@ -2030,12 +2030,28 @@ if(!window.supabase){
 (function(){
   var splash=document.getElementById('splashScreen');
   if(!splash)return;
-  // Never wait for remote fonts, images, or the window load event to reveal the app.
-  // Keep only a very brief visual transition; data and session sync happen behind it.
-  window.setTimeout(function(){
+
+  // Show the branded splash for 6.4 seconds once per local calendar day.
+  // A refresh later the same day skips it and opens the app immediately.
+  var now=new Date();
+  var dayKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+  var storageKey='schedul-er-logo-shown-day';
+  var alreadyShown=false;
+  try{alreadyShown=localStorage.getItem(storageKey)===dayKey;}catch(ignore){}
+
+  function hideSplash(){
     splash.classList.add('is-hidden');
     window.setTimeout(function(){splash.remove();},180);
-  },120);
+  }
+
+  if(alreadyShown){
+    hideSplash();
+    return;
+  }
+
+  // Record immediately so refreshes during the splash do not restart the delay.
+  try{localStorage.setItem(storageKey,dayKey);}catch(ignore){}
+  window.setTimeout(hideSplash,6400);
 })();
 </script>
 </body>
